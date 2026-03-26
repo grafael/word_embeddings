@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Embeddings: The Hidden Engine Behind Modern AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-dark: #0c0a1a;
+  --bg-surface: #15122a;
+  --bg-card: #1d1935;
+  --accent-primary: #a78bfa;
+  --accent-light: #c4b5fd;
+  --accent-vivid: #8b5cf6;
+  --accent-deep: #6d28d9;
+  --accent-pink: #e879f9;
+  --accent-cyan: #67e8f9;
+  --accent-gold: #fbbf24;
+  --accent-rose: #fb7185;
+  --accent-emerald: #34d399;
+  --text-primary: #ede9fe;
+  --text-secondary: #a5a0c2;
+  --text-muted: #5b5580;
+  --serif: 'Roboto', -apple-system, sans-serif;
+  --sans: 'Roboto', -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  font-family: var(--sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 256px 256px;
+}
+
+.nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 48px;
+  background: rgba(12,10,26,0.88);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid rgba(167,139,250,0.08);
+}
+.nav-logo {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+}
+.nav-dots { display: flex; gap: 6px; }
+.nav-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.3s;
+  border: none;
+}
+.nav-dot.active {
+  background: var(--accent-vivid);
+  box-shadow: 0 0 12px rgba(139,92,246,0.5);
+  transform: scale(1.3);
+}
+.nav-counter {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.slide {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 48px;
+  position: relative;
+  overflow: hidden;
+}
+.slide-inner {
+  max-width: 1200px;
+  width: 100%;
+  position: relative;
+  z-index: 2;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1);
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.reveal-delay-1 { transition-delay: 0.15s; }
+.reveal-delay-2 { transition-delay: 0.3s; }
+.reveal-delay-3 { transition-delay: 0.45s; }
+.reveal-delay-4 { transition-delay: 0.6s; }
+.reveal-delay-5 { transition-delay: 0.75s; }
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+  margin-bottom: 16px;
+}
+.section-title {
+  font-family: var(--serif);
+  font-size: 44px;
+  font-weight: 700;
+  margin-bottom: 60px;
+}
+.era-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(167,139,250,0.3);
+  color: var(--accent-light);
+  margin-bottom: 24px;
+}
+
+/* HERO */
+.slide-hero {
+  background:
+    radial-gradient(ellipse at 20% 40%, rgba(139,92,246,0.12) 0%, transparent 55%),
+    radial-gradient(ellipse at 80% 70%, rgba(167,139,250,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 90%, rgba(109,40,217,0.1) 0%, transparent 40%);
+}
+.hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+.hero-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent-pink); margin-bottom: 24px; }
+.hero-title {
+  font-family: var(--serif); font-size: 72px; font-weight: 900; line-height: 1.15; margin-bottom: 32px;
+  background: linear-gradient(135deg, var(--accent-light) 0%, var(--accent-pink) 50%, var(--accent-cyan) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hero-subtitle { font-size: 20px; line-height: 1.6; color: var(--text-secondary); font-weight: 300; max-width: 480px; }
+.hero-viz { position: relative; height: 500px; }
+.hero-particle { position: absolute; border-radius: 50%; animation: float 6s ease-in-out infinite; }
+@keyframes float { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-20px) scale(1.05); } }
+.hero-vector-line { position: absolute; height: 1px; background: linear-gradient(90deg, transparent, rgba(167,139,250,0.3), transparent); animation: pulse-line 3s ease-in-out infinite; }
+@keyframes pulse-line { 0%,100% { opacity: 0.3; } 50% { opacity: 0.8; } }
+
+/* DEFINITION */
+.slide-definition { background: radial-gradient(ellipse at 80% 20%, rgba(139,92,246,0.08) 0%, transparent 50%); }
+.definition-layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 80px; align-items: center; }
+.big-question { font-family: var(--serif); font-size: 52px; font-weight: 700; line-height: 1.15; }
+.big-question span { color: var(--accent-pink); }
+.definition-text { font-size: 18px; line-height: 1.8; color: var(--text-secondary); border-left: 3px solid var(--accent-vivid); padding-left: 32px; }
+.definition-text em { color: var(--text-primary); font-style: normal; font-weight: 500; }
+.embed-viz { margin-top: 48px; display: flex; gap: 16px; align-items: flex-end; }
+.vector-bar { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.vector-bar .bar { width: 36px; border-radius: 4px 4px 0 0; transition: height 1s cubic-bezier(0.16,1,0.3,1); }
+.vector-bar .label { font-family: var(--mono); font-size: 10px; color: var(--text-muted); }
+
+/* USE CASES */
+.slide-usecases { background: radial-gradient(ellipse at 20% 70%, rgba(167,139,250,0.06) 0%, transparent 50%); }
+.usecase-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.usecase-card {
+  background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.1); border-radius: 12px; padding: 40px 32px;
+  position: relative; overflow: hidden; transition: transform 0.3s, border-color 0.3s;
+}
+.usecase-card:hover { transform: translateY(-4px); border-color: rgba(167,139,250,0.25); }
+.usecase-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.usecase-card:nth-child(1)::before { background: var(--accent-vivid); }
+.usecase-card:nth-child(2)::before { background: var(--accent-pink); }
+.usecase-card:nth-child(3)::before { background: var(--accent-cyan); }
+.usecase-num { font-family: var(--serif); font-size: 48px; font-weight: 900; color: rgba(167,139,250,0.1); margin-bottom: 20px; }
+.usecase-card h3 { font-family: var(--serif); font-size: 22px; font-weight: 600; margin-bottom: 12px; }
+.usecase-card p { font-size: 14px; line-height: 1.7; color: var(--text-secondary); }
+
+/* TIMELINE */
+.slide-timeline { background: radial-gradient(ellipse at 50% 50%, rgba(109,40,217,0.08) 0%, transparent 50%); }
+.timeline-track { display: flex; gap: 0; margin-top: 40px; position: relative; }
+.timeline-track::before { content:''; position:absolute; top:50%; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--accent-deep),var(--accent-pink)); opacity:0.4; }
+.timeline-era { flex: 1; text-align: center; padding: 32px 16px; position: relative; }
+.timeline-era::before { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:14px; height:14px; border-radius:50%; border:2px solid var(--accent-vivid); background:var(--bg-dark); z-index:2; }
+.era-date { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--accent-light); margin-bottom: 80px; }
+.era-title { font-family: var(--serif); font-size: 15px; font-weight: 600; margin-top: 80px; }
+.era-desc { font-size: 12px; color: var(--text-secondary); margin-top: 8px; line-height: 1.5; }
+
+/* HYPOTHESIS */
+.slide-hypothesis { background: radial-gradient(ellipse at 60% 40%, rgba(139,92,246,0.1) 0%, transparent 50%); }
+.hypothesis-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+.quote-block { font-family: var(--serif); font-size: 36px; font-weight: 400; font-style: italic; line-height: 1.4; padding-left: 32px; border-left: 4px solid var(--accent-vivid); }
+.quote-attr { font-family: var(--sans); font-size: 14px; font-style: normal; color: var(--text-secondary); margin-top: 20px; padding-left: 32px; }
+.context-visual { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.word-node { padding: 12px 24px; border-radius: 8px; font-family: var(--mono); font-size: 14px; font-weight: 500; animation: word-float 4s ease-in-out infinite; }
+@keyframes word-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.word-node.center { background: var(--accent-vivid); color: white; font-size: 18px; font-weight: 700; box-shadow: 0 0 24px rgba(139,92,246,0.4); }
+.word-node.near { background: rgba(167,139,250,0.15); color: var(--accent-light); border: 1px solid rgba(167,139,250,0.3); }
+.word-node.far { background: rgba(255,255,255,0.04); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.06); }
+
+/* BOW */
+.slide-bow { background: radial-gradient(ellipse at 30% 60%, rgba(167,139,250,0.06) 0%, transparent 50%); }
+.bow-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+.method-card { background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.1); border-radius: 12px; padding: 48px 40px; }
+.method-card h3 { font-family: var(--serif); font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+.method-card .subtitle { font-family: var(--mono); font-size: 11px; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 20px; }
+.method-card p { font-size: 15px; line-height: 1.7; color: var(--text-secondary); margin-bottom: 24px; }
+.bar-chart { display: flex; flex-direction: column; gap: 8px; }
+.bar-row { display: flex; align-items: center; gap: 12px; }
+.bar-label { font-family: var(--mono); font-size: 12px; color: var(--text-secondary); width: 50px; text-align: right; }
+.bar-fill { height: 24px; border-radius: 4px; position: relative; transition: width 1.2s cubic-bezier(0.16,1,0.3,1); }
+.bar-fill .bar-val { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 11px; color: rgba(0,0,0,0.7); font-weight: 600; }
+.tfidf-emphasis { display: flex; gap: 12px; margin-top: 16px; }
+.tfidf-tag { padding: 8px 16px; border-radius: 6px; font-family: var(--mono); font-size: 12px; font-weight: 500; }
+
+/* STATIC EMBEDDINGS */
+.slide-static { background: radial-gradient(ellipse at 70% 30%, rgba(103,232,249,0.05) 0%, transparent 50%); }
+.model-timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.model-card { background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.1); border-radius: 12px; padding: 36px 28px; position: relative; overflow: hidden; }
+.model-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:120px; opacity:0.06; }
+.model-card:nth-child(1)::after { background: linear-gradient(to top, var(--accent-vivid), transparent); }
+.model-card:nth-child(2)::after { background: linear-gradient(to top, var(--accent-pink), transparent); }
+.model-card:nth-child(3)::after { background: linear-gradient(to top, var(--accent-cyan), transparent); }
+.model-year { font-family: var(--mono); font-size: 12px; color: var(--accent-light); margin-bottom: 8px; }
+.model-card h3 { font-family: var(--serif); font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+.model-origin { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+.model-card p { font-size: 14px; line-height: 1.7; color: var(--text-secondary); }
+.model-highlight { margin-top: 16px; padding: 12px 16px; background: rgba(139,92,246,0.1); border-radius: 8px; font-family: var(--mono); font-size: 13px; color: var(--accent-light); }
+
+/* WORD MATH */
+.slide-math { background: radial-gradient(ellipse at 50% 50%, rgba(251,191,36,0.06) 0%, transparent 50%); }
+.word-math-display { text-align: center; margin: 60px 0; }
+.math-equation { display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap; }
+.math-word { font-family: var(--serif); font-size: 42px; font-weight: 700; padding: 16px 32px; border-radius: 12px; background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.12); }
+.math-word.result { background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(167,139,250,0.15)); border-color: rgba(167,139,250,0.4); color: var(--accent-light); box-shadow: 0 0 30px rgba(139,92,246,0.2); }
+.math-op { font-family: var(--serif); font-size: 36px; color: var(--text-muted); }
+.math-caption { font-size: 16px; color: var(--text-secondary); margin-top: 32px; font-style: italic; }
+
+/* DIM REDUCTION */
+.slide-dimred { background: radial-gradient(ellipse at 40% 60%, rgba(109,40,217,0.08) 0%, transparent 50%); }
+.dimred-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 48px; }
+.dimred-card { padding: 40px 32px; border-radius: 12px; }
+.dimred-card:nth-child(1) { background: linear-gradient(135deg, rgba(139,92,246,0.1), rgba(139,92,246,0.02)); border: 1px solid rgba(139,92,246,0.18); }
+.dimred-card:nth-child(2) { background: linear-gradient(135deg, rgba(167,139,250,0.1), rgba(167,139,250,0.02)); border: 1px solid rgba(167,139,250,0.18); }
+.dimred-card:nth-child(3) { background: linear-gradient(135deg, rgba(103,232,249,0.1), rgba(103,232,249,0.02)); border: 1px solid rgba(103,232,249,0.18); }
+.dimred-card h3 { font-family: var(--serif); font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+.dimred-card .full-name { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+.dimred-card p { font-size: 14px; line-height: 1.7; color: var(--text-secondary); }
+.tag-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.tag { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-family: var(--mono); }
+.tag.pro { background: rgba(103,232,249,0.12); color: var(--accent-emerald); }
+.tag.con { background: rgba(251,113,133,0.12); color: var(--accent-rose); }
+
+/* CONTEXTUAL ERA */
+.slide-contextual { background: radial-gradient(ellipse at 60% 30%, rgba(139,92,246,0.08) 0%, transparent 50%); }
+.contextual-models { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 48px; }
+.ctx-card { background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.1); border-radius: 12px; padding: 36px 28px; transition: transform 0.3s; }
+.ctx-card:hover { transform: translateY(-4px); }
+.ctx-year { font-family: var(--mono); font-size: 12px; color: var(--accent-pink); margin-bottom: 8px; }
+.ctx-card h3 { font-family: var(--serif); font-size: 28px; font-weight: 700; margin-bottom: 16px; }
+.ctx-card p { font-size: 14px; line-height: 1.7; color: var(--text-secondary); }
+.key-insight { margin-top: 16px; padding: 12px 16px; background: rgba(167,139,250,0.08); border-radius: 8px; font-size: 13px; color: var(--accent-pink); font-weight: 500; }
+
+/* COMPARISON */
+.slide-comparison { background: radial-gradient(ellipse at 50% 50%, rgba(167,139,250,0.06) 0%, transparent 50%); }
+.comparison-grid { display: grid; grid-template-columns: 1fr 60px 1fr; gap: 0; align-items: start; margin-top: 48px; }
+.comp-col { padding: 40px; border-radius: 12px; }
+.comp-col.static-col { background: rgba(139,92,246,0.06); border: 1px solid rgba(139,92,246,0.15); }
+.comp-col.ctx-col { background: rgba(167,139,250,0.06); border: 1px solid rgba(167,139,250,0.15); }
+.comp-col h3 { font-family: var(--serif); font-size: 26px; font-weight: 700; margin-bottom: 24px; }
+.comp-item { margin-bottom: 20px; }
+.comp-item .comp-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 4px; }
+.comp-item .comp-value { font-size: 15px; line-height: 1.5; }
+.vs-divider { display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 22px; font-weight: 700; color: var(--text-muted); padding-top: 120px; }
+.bank-example { margin-top: 24px; padding: 16px 20px; background: rgba(255,255,255,0.03); border-radius: 8px; }
+.bank-example .example-label { font-family: var(--mono); font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+.bank-example .example-text { font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+.bank-example .example-text em { color: var(--accent-pink); font-style: normal; font-weight: 600; }
+
+/* LLM PIPELINE */
+.slide-llm-pipeline {
+  background: radial-gradient(ellipse at 30% 30%, rgba(139,92,246,0.12) 0%, transparent 50%), radial-gradient(ellipse at 70% 70%, rgba(167,139,250,0.08) 0%, transparent 50%);
+}
+.pipeline-flow { display: flex; align-items: center; gap: 0; position: relative; overflow: visible; margin-top: 40px; flex-wrap: nowrap; }
+.pipeline-stage { flex: 1; text-align: center; padding: 16px 4px; min-width: 0; }
+.stage-box {
+  background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.15); border-radius: 12px; padding: 20px 8px;
+  position: relative; z-index: 2; transition: border-color 0.5s, box-shadow 0.5s; overflow: visible;
+}
+.stage-box.active-stage { border-color: var(--accent-vivid); box-shadow: 0 0 30px rgba(139,92,246,0.25); }
+.stage-icon { font-size: 28px; margin-bottom: 10px; overflow: visible; }
+.stage-icon svg { width: 22px; height: 22px; overflow: visible; }
+.stage-name { font-family: var(--serif); font-size: 13px; font-weight: 700; margin-bottom: 3px; white-space: nowrap; }
+.stage-desc { font-size: 10px; color: var(--text-secondary); line-height: 1.3; white-space: nowrap; }
+.pipeline-arrow { width: 24px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pipeline-arrow svg { width: 18px; height: 12px; opacity: 0.4; }
+.pipeline-arrow svg path { fill: none; stroke: var(--accent-vivid); stroke-width: 2; }
+.flow-particle-track { position: relative; height: 4px; margin-top: 8px; z-index: 3; overflow: hidden; }
+.flow-particle {
+  position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-pink);
+  box-shadow: 0 0 8px rgba(167,139,250,0.6); opacity: 0; z-index: 3; animation: flow-across 4s ease-in-out infinite;
+}
+@keyframes flow-across { 0% { left: 0%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+.pipeline-details { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 48px; }
+.detail-box { background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.1); border-radius: 12px; padding: 28px; }
+.detail-box h4 { font-family: var(--serif); font-size: 18px; font-weight: 600; margin-bottom: 12px; color: var(--accent-light); }
+.detail-box p { font-size: 13px; line-height: 1.7; color: var(--text-secondary); }
+
+/* TOKENIZATION */
+.slide-tokenization { background: radial-gradient(ellipse at 50% 40%, rgba(167,139,250,0.08) 0%, transparent 50%); }
+.token-demo { margin-top: 40px; text-align: center; }
+.token-input { font-family: var(--serif); font-size: 28px; padding: 20px 32px; background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.15); border-radius: 12px; display: inline-block; }
+.token-arrow-down { font-size: 28px; color: var(--accent-vivid); margin: 16px 0; animation: bounce-arrow 1.5s ease-in-out infinite; }
+@keyframes bounce-arrow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+.token-stage-label { font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin: 24px 0 12px; }
+.token-output, .id-output { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.token-chip { padding: 12px 20px; border-radius: 8px; font-family: var(--mono); font-size: 15px; font-weight: 500; animation: token-appear 0.6s cubic-bezier(0.16,1,0.3,1) both; }
+@keyframes token-appear { from { opacity: 0; transform: translateY(12px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.id-chip { padding: 10px 18px; border-radius: 8px; font-family: var(--mono); font-size: 16px; font-weight: 600; background: rgba(139,92,246,0.12); color: var(--accent-light); border: 1px solid rgba(139,92,246,0.2); animation: token-appear 0.6s cubic-bezier(0.16,1,0.3,1) both; }
+
+/* LOOKUP */
+.slide-lookup { background: radial-gradient(ellipse at 40% 50%, rgba(103,232,249,0.06) 0%, transparent 50%), radial-gradient(ellipse at 60% 60%, rgba(139,92,246,0.08) 0%, transparent 50%); }
+.lookup-demo { margin-top: 32px; display: grid; grid-template-columns: 140px 60px 1fr; gap: 0; align-items: center; }
+.lookup-tokens { display: flex; flex-direction: column; gap: 8px; }
+.lookup-token { padding: 10px 16px; border-radius: 8px; font-family: var(--mono); font-size: 14px; text-align: center; background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.2); color: var(--accent-light); transition: all 0.4s; }
+.lookup-token.highlighted { background: var(--accent-vivid); color: white; box-shadow: 0 0 20px rgba(139,92,246,0.4); }
+.lookup-arrows { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.lookup-arrow-row { height: 36px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 18px; transition: color 0.4s; }
+.lookup-arrow-row.highlighted { color: var(--accent-pink); }
+.matrix-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); text-align: center; margin-bottom: 8px; }
+.matrix-table { width: 100%; border-collapse: collapse; }
+.matrix-table td { padding: 6px 4px; font-family: var(--mono); font-size: 11px; text-align: center; color: var(--text-muted); border: 1px solid rgba(167,139,250,0.06); transition: all 0.4s; width: 40px; }
+.matrix-table tr.highlighted td { background: rgba(139,92,246,0.12); color: var(--accent-light); border-color: rgba(139,92,246,0.2); }
+.matrix-dim-label { text-align: center; margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+
+/* POSITIONAL */
+.slide-positional { background: radial-gradient(ellipse at 50% 30%, rgba(251,191,36,0.06) 0%, transparent 50%), radial-gradient(ellipse at 50% 70%, rgba(139,92,246,0.08) 0%, transparent 50%); }
+.pos-equation-row { display: flex; align-items: center; justify-content: center; gap: 24px; margin-bottom: 48px; flex-wrap: wrap; }
+.pos-vector-box { text-align: center; padding: 20px 24px; border-radius: 12px; min-width: 180px; }
+.pos-vector-box.token-vec { background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.2); }
+.pos-vector-box.pos-vec { background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.2); }
+.pos-vector-box.final-vec { background: linear-gradient(135deg, rgba(139,92,246,0.12), rgba(167,139,250,0.12)); border: 1px solid rgba(167,139,250,0.3); box-shadow: 0 0 20px rgba(139,92,246,0.15); }
+.pos-vec-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
+.pos-vec-values { font-family: var(--mono); font-size: 13px; color: var(--text-primary); }
+.pos-op { font-family: var(--serif); font-size: 32px; color: var(--text-muted); }
+.wave-canvas { width: 100%; height: 120px; margin-top: 32px; border-radius: 12px; overflow: hidden; background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.08); }
+.wave-canvas canvas { width: 100%; height: 100%; }
+
+/* ATTENTION */
+.slide-attention { background: radial-gradient(ellipse at 50% 50%, rgba(167,139,250,0.1) 0%, transparent 50%); }
+.attn-sentence { display: flex; justify-content: center; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.attn-word { padding: 12px 20px; border-radius: 8px; font-family: var(--mono); font-size: 16px; font-weight: 500; background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.12); transition: all 0.4s; cursor: default; }
+.attn-word.source { border-color: var(--accent-vivid); background: rgba(139,92,246,0.15); box-shadow: 0 0 16px rgba(139,92,246,0.3); }
+.attn-heatmap { display: inline-grid; gap: 3px; margin-top: 32px; padding: 24px; background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.1); border-radius: 12px; }
+.attn-cell { width: 56px; height: 56px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 10px; transition: all 0.6s; }
+.attn-header { font-family: var(--mono); font-size: 11px; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; }
+
+/* ARCHITECTURE */
+.slide-architecture { background: radial-gradient(ellipse at 30% 50%, rgba(139,92,246,0.1) 0%, transparent 50%), radial-gradient(ellipse at 70% 50%, rgba(103,232,249,0.05) 0%, transparent 50%); }
+.arch-flow { display: flex; flex-direction: column; align-items: center; gap: 0; margin-top: 32px; }
+.arch-layer { width: 100%; max-width: 800px; padding: 20px 32px; border-radius: 12px; text-align: center; position: relative; z-index: 2; transition: all 0.5s; }
+.arch-layer:hover { transform: scale(1.02); }
+.arch-layer h4 { font-family: var(--serif); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.arch-layer p { font-size: 12px; color: var(--text-secondary); }
+.arch-layer.input-layer { background: rgba(103,232,249,0.08); border: 1px solid rgba(103,232,249,0.2); }
+.arch-layer.embed-layer { background: rgba(139,92,246,0.12); border: 2px solid rgba(139,92,246,0.4); box-shadow: 0 0 30px rgba(139,92,246,0.15); }
+.arch-layer.embed-layer h4 { color: var(--accent-light); }
+.arch-layer.pos-layer { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.2); }
+.arch-layer.transformer-layer { background: rgba(167,139,250,0.08); border: 1px solid rgba(167,139,250,0.2); }
+.arch-layer.output-layer { background: rgba(103,232,249,0.08); border: 1px solid rgba(103,232,249,0.2); }
+.arch-connector { width: 2px; height: 20px; background: linear-gradient(to bottom, rgba(167,139,250,0.3), rgba(167,139,250,0.1)); position: relative; z-index: 1; }
+.arch-connector .conn-dot { position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-vivid); animation: conn-pulse 2s ease-in-out infinite; }
+@keyframes conn-pulse { 0%,100% { opacity: 0.3; transform: scale(1); } 50% { opacity: 1; transform: scale(1.5); } }
+.arch-badge { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 10px; padding: 3px 10px; border-radius: 12px; background: rgba(255,255,255,0.05); color: var(--text-muted); }
+
+/* TOOLS */
+.slide-tools { background: radial-gradient(ellipse at 50% 80%, rgba(139,92,246,0.06) 0%, transparent 50%); }
+.tools-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 48px; }
+.tool-card { background: var(--bg-surface); border: 1px solid rgba(167,139,250,0.1); border-radius: 12px; padding: 36px 28px; text-align: center; transition: transform 0.3s; }
+.tool-card:hover { transform: translateY(-4px); }
+.tool-icon { width: 56px; height: 56px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 24px; }
+.tool-card:nth-child(1) .tool-icon { background: rgba(139,92,246,0.12); }
+.tool-card:nth-child(2) .tool-icon { background: rgba(167,139,250,0.12); }
+.tool-card:nth-child(3) .tool-icon { background: rgba(103,232,249,0.12); }
+.tool-card h3 { font-family: var(--serif); font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+.tool-card p { font-size: 13px; line-height: 1.6; color: var(--text-secondary); margin-bottom: 16px; }
+.tool-url { font-family: var(--mono); font-size: 11px; color: var(--accent-cyan); word-break: break-all; }
+
+/* CLOSING */
+.slide-closing {
+  background: radial-gradient(ellipse at 50% 50%, rgba(139,92,246,0.15) 0%, transparent 50%), radial-gradient(ellipse at 30% 80%, rgba(167,139,250,0.08) 0%, transparent 40%);
+  text-align: center;
+}
+.closing-title {
+  font-family: var(--serif); font-size: 64px; font-weight: 900; line-height: 1.1; margin-bottom: 24px;
+  background: linear-gradient(135deg, var(--accent-light), var(--accent-pink), var(--accent-cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.closing-text { font-size: 20px; line-height: 1.7; color: var(--text-secondary); max-width: 640px; margin: 0 auto; }
+
+/* W2V 3D */
+.slide-w2v3d {
+  background: radial-gradient(ellipse at 40% 40%, rgba(139,92,246,0.1) 0%, transparent 50%), radial-gradient(ellipse at 70% 70%, rgba(167,139,250,0.06) 0%, transparent 50%);
+}
+
+/* PCA EXPLAINER */
+.slide-pca-explainer {
+  background:
+    radial-gradient(ellipse at 30% 40%, rgba(139,92,246,0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 60%, rgba(167,139,250,0.06) 0%, transparent 50%);
+}
+
+/* t-SNE EXPLAINER */
+.slide-tsne-explainer {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(167,139,250,0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at 30% 70%, rgba(139,92,246,0.06) 0%, transparent 50%);
+}
+
+/* REDUCTION VIZ */
+.slide-redviz {
+  background: radial-gradient(ellipse at 50% 50%, rgba(109,40,217,0.08) 0%, transparent 50%);
+}
+
+/* Q&A */
+.slide-qa {
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(139,92,246,0.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 30% 70%, rgba(167,139,250,0.06) 0%, transparent 40%),
+    radial-gradient(ellipse at 70% 30%, rgba(103,232,249,0.04) 0%, transparent 40%);
+}
+
+@media print {
+  body::before { display: none; }
+  .nav { display: none; }
+  .slide { page-break-after: always; page-break-inside: avoid; }
+  .reveal { opacity: 1 !important; transform: none !important; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="nav-logo">Word Embeddings</div>
+  <div class="nav-dots" id="navDots"></div>
+  <div class="nav-counter" id="navCounter">01 / 19</div>
+</nav>
+
+
+<!-- SLIDE 1: HERO -->
+<section class="slide slide-hero" data-slide="1"><div class="slide-inner"><div class="hero-grid"><div>
+  <div class="hero-label reveal">Deep Dive · AI Foundations</div>
+  <h1 class="hero-title reveal reveal-delay-1">Word<br>Embeddings</h1>
+  <p class="hero-subtitle reveal reveal-delay-2">How machines learned to understand the meaning of language by turning words into coordinates in high-dimensional space.</p>
+</div><div class="hero-viz reveal reveal-delay-3" id="heroViz"></div></div></div></section>
+
+<!-- SLIDE 2: WHAT ARE EMBEDDINGS -->
+<section class="slide slide-definition" data-slide="2"><div class="slide-inner"><div class="definition-layout"><div>
+  <div class="section-label reveal">Foundations</div>
+  <h2 class="big-question reveal reveal-delay-1">What are word <span>embeddings</span>?</h2>
+</div><div>
+  <div class="definition-text reveal reveal-delay-2">Word embeddings are <em>numerical vector representations</em> of words that encode their semantic meaning. Words with similar meanings are positioned close together in a <em>high-dimensional vector space</em>, enabling machines to reason about language mathematically: measuring similarity, detecting analogies, and uncovering relationships invisible to rule-based systems.</div>
+  <div class="embed-viz reveal reveal-delay-3" id="embedViz"></div>
+</div></div></div></section>
+
+<!-- SLIDE 3: USE CASES -->
+<section class="slide slide-usecases" data-slide="3"><div class="slide-inner">
+  <div class="section-label reveal">Applications</div>
+  <h2 class="section-title reveal reveal-delay-1">Where Embeddings Are Used</h2>
+  <div class="usecase-grid">
+    <div class="usecase-card reveal reveal-delay-2"><div class="usecase-num">01</div><h3>Sentiment Analysis</h3><p>Decoding emotional tone behind reviews, social posts, and customer feedback. Embeddings let models grasp nuance (sarcasm, mixed feelings, contextual meaning) that keyword matching misses entirely.</p></div>
+    <div class="usecase-card reveal reveal-delay-3"><div class="usecase-num">02</div><h3>Text Classification</h3><p>Sorting documents, emails, and articles into categories automatically. Embedding-powered classifiers understand that "automobile" and "vehicle" belong in the same bucket.</p></div>
+    <div class="usecase-card reveal reveal-delay-4"><div class="usecase-num">03</div><h3>LLM Token Layers</h3><p>Every modern large language model begins with an embedding layer that converts discrete tokens into dense vectors, the foundational representation on which attention, reasoning, and generation all build.</p></div>
+  </div>
+</div></section>
+
+<!-- SLIDE 4: TIMELINE -->
+<section class="slide slide-timeline" data-slide="4"><div class="slide-inner">
+  <div class="section-label reveal">Evolution</div>
+  <h2 class="section-title reveal reveal-delay-1">Seven Decades of Semantic Representation</h2>
+  <div class="timeline-track reveal reveal-delay-2">
+    <div class="timeline-era"><div class="era-date">1950s</div><div class="era-title">Distributional Hypothesis</div><div class="era-desc">Words defined by their context</div></div>
+    <div class="timeline-era"><div class="era-date">1970s–80s</div><div class="era-title">BoW & TF-IDF</div><div class="era-desc">Counting words, weighting rarity</div></div>
+    <div class="timeline-era"><div class="era-date">1990s</div><div class="era-title">Latent Semantic Analysis</div><div class="era-desc">Discovering hidden topic structure</div></div>
+    <div class="timeline-era"><div class="era-date">2013–17</div><div class="era-title">Static Embeddings</div><div class="era-desc">Word2Vec, GloVe, FastText</div></div>
+    <div class="timeline-era"><div class="era-date">2018–Now</div><div class="era-title">Contextual Models</div><div class="era-desc">ELMo, BERT, GPT</div></div>
+  </div>
+</div></section>
+
+<!-- SLIDE 5: DISTRIBUTIONAL HYPOTHESIS -->
+<section class="slide slide-hypothesis" data-slide="5"><div class="slide-inner"><div class="hypothesis-layout"><div>
+  <div class="era-badge reveal">1950s · The Beginning</div>
+  <h2 class="section-title reveal reveal-delay-1" style="margin-bottom:32px">Distributional Hypothesis</h2>
+  <div class="quote-block reveal reveal-delay-2">"You shall know a word by the company it keeps."</div>
+  <div class="quote-attr reveal reveal-delay-3">— J.R. Firth, 1957 · Building on Zellig Harris's work</div>
+</div><div class="reveal reveal-delay-3">
+  <div class="context-visual">
+    <div class="word-node far" style="animation-delay:0s">money</div><div class="word-node near" style="animation-delay:0.5s">deposit</div><div class="word-node near" style="animation-delay:1.5s">river</div>
+    <div class="word-node center" style="animation-delay:0.3s">bank</div><div class="word-node near" style="animation-delay:0.8s">account</div><div class="word-node near" style="animation-delay:1.2s">shore</div>
+    <div class="word-node far" style="animation-delay:1.8s">water</div><div class="word-node far" style="animation-delay:0.6s">loan</div><div class="word-node far" style="animation-delay:1s">fishing</div>
+  </div>
+  <p style="text-align:center; margin-top:32px; font-size:14px; color:var(--text-muted);">Words that appear in similar contexts share similar meanings.</p>
+</div></div></div></section>
+
+<!-- SLIDE 6: BOW & TF-IDF -->
+<section class="slide slide-bow" data-slide="6"><div class="slide-inner">
+  <div class="era-badge reveal">1970s–1980s · Counting Words</div>
+  <h2 class="section-title reveal reveal-delay-1">Bag-of-Words & TF-IDF</h2>
+  <div class="bow-layout">
+    <div class="method-card reveal reveal-delay-2"><h3>Bag-of-Words</h3><div class="subtitle">Frequency-based representation</div><p>Converts text to raw word counts, discarding grammar and word order. Simple but surprisingly effective as a baseline for text classification.</p><div class="bar-chart" id="bowChart"></div></div>
+    <div class="method-card reveal reveal-delay-3"><h3>TF-IDF</h3><div class="subtitle">Importance-weighted representation</div><p>Balances term frequency against document rarity. Common words like "the" get suppressed; distinctive words like "quantum" get amplified.</p>
+      <div class="tfidf-emphasis"><div class="tfidf-tag" style="background:rgba(139,92,246,0.12); color:var(--accent-light)">TF: How often in doc</div><div class="tfidf-tag" style="background:rgba(167,139,250,0.12); color:var(--accent-pink)">IDF: How rare globally</div></div>
+      <div style="margin-top:20px; padding:16px; background:rgba(255,255,255,0.03); border-radius:8px;"><div style="font-family:var(--mono); font-size:13px; color:var(--accent-gold); margin-bottom:8px;">Key Insight</div><div style="font-size:14px; color:var(--text-secondary); line-height:1.6;">Words appearing in <em style="color:var(--text-primary)">every</em> document carry zero discriminative value. TF-IDF surfaces the words that actually differentiate texts.</div></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- SLIDE 7: STATIC EMBEDDINGS -->
+<section class="slide slide-static" data-slide="7"><div class="slide-inner">
+  <div class="era-badge reveal">2013–2017 · The Revolution</div>
+  <h2 class="section-title reveal reveal-delay-1">The Static Embedding Revolution</h2>
+  <div class="model-timeline">
+    <div class="model-card reveal reveal-delay-2"><div class="model-year">2013</div><h3>Word2Vec</h3><div class="model-origin">Google · Tomas Mikolov</div><p>Used a shallow neural network to learn dense vector representations from massive corpora. For the first time, machines could perform "word arithmetic."</p><div class="model-highlight">king − man + woman ≈ queen</div></div>
+    <div class="model-card reveal reveal-delay-3"><div class="model-year">2014</div><h3>GloVe</h3><div class="model-origin">Stanford · Pennington et al.</div><p>Combined local sliding-window context with global co-occurrence statistics for richer representations.</p><div class="model-highlight">Best of both worlds: local + global</div></div>
+    <div class="model-card reveal reveal-delay-4"><div class="model-year">2016</div><h3>FastText</h3><div class="model-origin">Facebook AI Research</div><p>Decomposed words into character n-grams, enabling embeddings for entirely unseen words by composing sub-word parts.</p><div class="model-highlight">"applesauce" → "ap" + "pp" + "pl" + ...</div></div>
+  </div>
+</div></section>
+
+<!-- SLIDE 8: WORD MATH -->
+<section class="slide slide-math" data-slide="8"><div class="slide-inner">
+  <div class="section-label reveal" style="text-align:center">The Breakthrough</div>
+  <h2 class="section-title reveal reveal-delay-1" style="text-align:center">Vector Arithmetic on Language</h2>
+  <div class="word-math-display reveal reveal-delay-2"><div class="math-equation">
+    <div class="math-word">King</div><div class="math-op">−</div><div class="math-word">Man</div><div class="math-op">+</div><div class="math-word">Woman</div><div class="math-op">≈</div><div class="math-word result">Queen</div>
+  </div><p class="math-caption reveal reveal-delay-3">Semantic relationships are encoded as geometric directions in vector space.</p></div>
+  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:32px; margin-top:48px;">
+    <div style="text-align:center;" class="reveal reveal-delay-3"><div style="font-family:var(--mono); font-size:13px; color:var(--accent-vivid); margin-bottom:8px;">Paris − France + Japan</div><div style="font-family:var(--serif); font-size:24px; font-weight:700;">≈ Tokyo</div></div>
+    <div style="text-align:center;" class="reveal reveal-delay-4"><div style="font-family:var(--mono); font-size:13px; color:var(--accent-pink); margin-bottom:8px;">Walking − Walk + Swim</div><div style="font-family:var(--serif); font-size:24px; font-weight:700;">≈ Swimming</div></div>
+    <div style="text-align:center;" class="reveal reveal-delay-5"><div style="font-family:var(--mono); font-size:13px; color:var(--accent-cyan); margin-bottom:8px;">Einstein − Physics + Art</div><div style="font-family:var(--serif); font-size:24px; font-weight:700;">≈ Picasso</div></div>
+  </div>
+</div></section>
+
+<!-- SLIDE 8B: WORD2VEC 3D SPACE -->
+<section class="slide slide-w2v3d" data-slide="8b">
+  <div class="slide-inner">
+    <div class="section-label reveal" style="text-align:center">Word2Vec in Action</div>
+    <h2 class="section-title reveal reveal-delay-1" style="text-align:center; margin-bottom:24px;">King − Man + Woman = Queen in 3D</h2>
+    <p style="text-align:center; color:var(--text-secondary); font-size:15px; margin-bottom:24px;" class="reveal reveal-delay-1">Each word maps to a point in vector space. The arithmetic King − Man + Woman lands near Queen, proving the model encodes gender as a consistent direction.</p>
+    <div style="display:grid; grid-template-columns: 1fr 300px; gap:32px; align-items:start;" class="reveal reveal-delay-2">
+      <div style="position:relative;">
+        <canvas id="w2vCanvas" width="800" height="520" style="width:100%; height:520px; border-radius:12px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.1); cursor:grab;"></canvas>
+        <div style="position:absolute; bottom:12px; left:12px; display:flex; gap:8px; align-items:center;">
+          <button id="w2vPlayBtn" style="background:rgba(139,92,246,0.2); border:1px solid rgba(139,92,246,0.3); color:var(--accent-light); font-family:var(--mono); font-size:11px; padding:6px 14px; border-radius:6px; cursor:pointer; display:flex; align-items:center; gap:6px; transition: background 0.2s;">
+            <svg id="w2vPauseIcon" width="12" height="12" viewBox="0 0 320 512" fill="currentColor"><path d="M48 64C21.5 64 0 85.5 0 112V400c0 26.5 21.5 48 48 48H80c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H48zm192 0c-26.5 0-48 21.5-48 48V400c0 26.5 21.5 48 48 48h32c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H240z"/></svg>
+            <svg id="w2vPlayIcon" width="12" height="12" viewBox="0 0 384 512" fill="currentColor" style="display:none;"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.8 23-24.1 23-41s-8.7-32.2-23-41L73 39z"/></svg>
+            <span id="w2vBtnLabel">Pause</span>
+          </button>
+          <button id="w2vZoomIn" style="background:rgba(139,92,246,0.2); border:1px solid rgba(139,92,246,0.3); color:var(--accent-light); font-family:var(--mono); font-size:14px; width:30px; height:30px; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center;">+</button>
+          <button id="w2vZoomOut" style="background:rgba(139,92,246,0.2); border:1px solid rgba(139,92,246,0.3); color:var(--accent-light); font-family:var(--mono); font-size:14px; width:30px; height:30px; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center;">−</button>
+          <span style="font-family:var(--mono); font-size:10px; color:var(--text-muted); margin-left:4px;">Drag to rotate · Scroll to zoom</span>
+        </div>
+      </div>
+      <div>
+        <div style="font-family:var(--serif); font-size:18px; font-weight:700; margin-bottom:16px; color:var(--accent-light);">Vector Coordinates</div>
+        <div id="w2vTable" style="font-family:var(--mono); font-size:12px;"></div>
+        <div style="margin-top:20px; padding:16px; background:rgba(139,92,246,0.08); border-radius:8px; border:1px solid rgba(139,92,246,0.15);">
+          <div style="font-family:var(--mono); font-size:12px; color:var(--accent-pink); margin-bottom:6px;">King − Man + Woman</div>
+          <div style="font-family:var(--mono); font-size:12px; color:var(--text-secondary); line-height:1.6;">
+            [0.90, 0.80, 0.70]<br>
+            − [0.70, 0.20, 0.60]<br>
+            + [0.65, 0.25, 0.75]<br>
+            <span style="color:var(--accent-gold);">= [0.85, 0.85, 0.85]</span><br>
+            <span style="color:var(--accent-pink);">≈ Queen [0.80, 0.90, 0.80]</span>
+          </div>
+        </div>
+        <div style="margin-top:16px; display:flex; flex-direction:column; gap:6px; font-family:var(--mono); font-size:11px;">
+          <div style="display:flex; align-items:center; gap:8px;"><div style="width:24px;height:3px;background:#f472b6;"></div><span style="color:var(--text-secondary);">Gender direction</span></div>
+          <div style="display:flex; align-items:center; gap:8px;"><div style="width:24px;height:3px;background:#fbbf24; border-style:dashed; border-width:0 0 2px 0; background:none; border-color:#fbbf24;"></div><span style="color:var(--text-secondary);">K−M+W → result</span></div>
+          <div style="display:flex; align-items:center; gap:8px;"><div style="width:24px;height:3px;background:rgba(103,232,249,0.6);"></div><span style="color:var(--text-secondary);">Result ≈ Queen</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 9: DIM REDUCTION -->
+<section class="slide slide-dimred" data-slide="9"><div class="slide-inner">
+  <div class="section-label reveal">Visualization</div>
+  <h2 class="section-title reveal reveal-delay-1">Seeing the Unseen: Dimensionality Reduction</h2>
+  <div class="dimred-grid">
+    <div class="dimred-card reveal reveal-delay-2"><h3>PCA</h3><div class="full-name">Principal Component Analysis</div><p>Projects data along axes of maximum variance. Deterministic, fast, and ideal for initial exploration, though limited to capturing linear relationships.</p><div class="tag-row"><span class="tag pro">Fast</span><span class="tag pro">Deterministic</span><span class="tag con">Linear only</span></div></div>
+    <div class="dimred-card reveal reveal-delay-3"><h3>t-SNE</h3><div class="full-name">t-Distributed Stochastic Neighbor Embedding</div><p>Preserves local neighborhood structure by modeling pairwise similarities. Excels at revealing clusters but distorts global distances.</p><div class="tag-row"><span class="tag pro">Great clusters</span><span class="tag con">Slow</span><span class="tag con">Non-deterministic</span></div></div>
+    <div class="dimred-card reveal reveal-delay-4"><h3>UMAP</h3><div class="full-name">Uniform Manifold Approximation & Projection</div><p>Builds a topological graph to balance local detail and global shape. Faster than t-SNE, scales to millions of points.</p><div class="tag-row"><span class="tag pro">Fast</span><span class="tag pro">Scalable</span><span class="tag pro">Global shape</span></div></div>
+  </div>
+</div></section>
+
+
+<!-- SLIDE 9B: REDUCTION VISUALIZATION -->
+<section class="slide slide-redviz" data-slide="9b">
+  <div class="slide-inner">
+    <div class="section-label reveal" style="text-align:center">Visual Comparison</div>
+    <h2 class="section-title reveal reveal-delay-1" style="text-align:center; margin-bottom:16px;">How PCA, t-SNE & UMAP Transform High-Dimensional Data</h2>
+    <p style="text-align:center; color:var(--text-secondary); font-size:15px; margin-bottom:32px;" class="reveal reveal-delay-1">The same 60 data points from 10D space, projected into 2D by each method. Watch how cluster structure is preserved or distorted.</p>
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:24px;" class="reveal reveal-delay-2">
+      <div style="text-align:center;">
+        <div style="font-family:var(--serif); font-size:22px; font-weight:700; margin-bottom:4px; color:var(--accent-primary);">PCA</div>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--text-muted); margin-bottom:12px;">Linear · preserves variance</div>
+        <canvas id="pcaCanvas" width="700" height="700" style="width:100%; aspect-ratio:1; border-radius:12px; background:var(--bg-surface); border:1px solid rgba(139,92,246,0.15);"></canvas>
+        <div style="margin-top:8px; font-size:11px; color:var(--text-secondary); line-height:1.4;">Spreads data along maximum-variance axes. Global shape preserved, but clusters overlap.</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-family:var(--serif); font-size:22px; font-weight:700; margin-bottom:4px; color:var(--accent-pink);">t-SNE</div>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--text-muted); margin-bottom:12px;">Non-linear · preserves neighbors</div>
+        <canvas id="tsneCanvas" width="700" height="700" style="width:100%; aspect-ratio:1; border-radius:12px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.15);"></canvas>
+        <div style="margin-top:8px; font-size:11px; color:var(--text-secondary); line-height:1.4;">Pulls similar points together into tight clusters. Great separation, but distances between clusters are arbitrary.</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-family:var(--serif); font-size:22px; font-weight:700; margin-bottom:4px; color:var(--accent-cyan);">UMAP</div>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--text-muted); margin-bottom:12px;">Topological · balances local & global</div>
+        <canvas id="umapCanvas" width="700" height="700" style="width:100%; aspect-ratio:1; border-radius:12px; background:var(--bg-surface); border:1px solid rgba(103,232,249,0.15);"></canvas>
+        <div style="margin-top:8px; font-size:11px; color:var(--text-secondary); line-height:1.4;">Clean clusters like t-SNE, but inter-cluster distances are more meaningful. Best of both worlds.</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:24px; justify-content:center; margin-top:20px;" class="reveal reveal-delay-3">
+      <div style="display:flex; align-items:center; gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#a78bfa;"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">Cluster A</span></div>
+      <div style="display:flex; align-items:center; gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#f472b6;"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">Cluster B</span></div>
+      <div style="display:flex; align-items:center; gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#67e8f9;"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">Cluster C</span></div>
+      <div style="display:flex; align-items:center; gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#fbbf24;"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">Cluster D</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 9A: PCA 3D→2D VISUAL EXPLAINER -->
+<section class="slide slide-pca-explainer" data-slide="9a">
+  <div class="slide-inner">
+    <div class="section-label reveal" style="text-align:center">How PCA Works</div>
+    <h2 class="section-title reveal reveal-delay-1" style="text-align:center; margin-bottom:16px;">From 3D to 2D: PCA Step by Step</h2>
+    <p style="text-align:center; color:var(--text-secondary); font-size:15px; margin-bottom:24px;" class="reveal reveal-delay-1">PCA finds the directions of maximum variance (principal components), then projects the data onto those axes, discarding the dimension with the least information.</p>
+    <div style="display:grid; grid-template-columns:1fr 80px 1fr; gap:0; align-items:center;" class="reveal reveal-delay-2">
+      <div style="text-align:center;">
+        <div style="font-family:var(--serif); font-size:20px; font-weight:700; margin-bottom:4px; color:var(--accent-light);">Original 3D Space</div>
+        <div style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-bottom:12px;">Data lives in 3 dimensions</div>
+        <div style="position:relative; display:inline-block; width:100%;">
+          <canvas id="pca3dCanvas" width="700" height="520" style="width:100%; height:420px; border-radius:12px; background:var(--bg-surface); border:1px solid rgba(139,92,246,0.12);"></canvas>
+          <button id="pcaPlayBtn" style="position:absolute; bottom:10px; left:10px; background:rgba(139,92,246,0.2); border:1px solid rgba(139,92,246,0.3); color:var(--accent-light); font-family:var(--mono); font-size:11px; padding:6px 14px; border-radius:6px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+            <svg id="pcaPauseIcon" width="12" height="12" viewBox="0 0 320 512" fill="currentColor"><path d="M48 64C21.5 64 0 85.5 0 112V400c0 26.5 21.5 48 48 48H80c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H48zm192 0c-26.5 0-48 21.5-48 48V400c0 26.5 21.5 48 48 48h32c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H240z"/></svg>
+            <svg id="pcaPlayIcon" width="12" height="12" viewBox="0 0 384 512" fill="currentColor" style="display:none;"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.8 23-24.1 23-41s-8.7-32.2-23-41L73 39z"/></svg>
+            <span id="pcaBtnLabel">Pause</span>
+          </button>
+          <button id="pcaZoomIn" style="position:absolute; bottom:10px; left:100px; background:rgba(139,92,246,0.2); border:1px solid rgba(139,92,246,0.3); color:var(--accent-light); font-family:var(--mono); font-size:14px; width:30px; height:30px; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center;">+</button>
+          <button id="pcaZoomOut" style="position:absolute; bottom:10px; left:134px; background:rgba(139,92,246,0.2); border:1px solid rgba(139,92,246,0.3); color:var(--accent-light); font-family:var(--mono); font-size:14px; width:30px; height:30px; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center;">−</button>
+          <span style="position:absolute; bottom:14px; left:174px; font-family:var(--mono); font-size:10px; color:var(--text-muted);">Drag to rotate · Scroll to zoom</span>
+        </div>
+      </div>
+      <div style="text-align:center;">
+        <svg width="48" height="48" viewBox="0 0 448 512" fill="var(--accent-vivid)" style="opacity:0.5;"><path d="M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"/></svg>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--accent-vivid); margin-top:8px;">PROJECT</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-family:var(--serif); font-size:20px; font-weight:700; margin-bottom:4px; color:var(--accent-pink);">Projected 2D Space</div>
+        <div style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-bottom:12px;">PC1 & PC2 capture most variance</div>
+        <canvas id="pca2dCanvas" width="700" height="520" style="width:100%; height:420px; border-radius:12px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.12);"></canvas>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:center; gap:32px; margin-top:20px;" class="reveal reveal-delay-3">
+      <div style="display:flex; align-items:center; gap:8px;"><div style="width:12px;height:12px;border-radius:50%;background:#a78bfa;"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">Cluster A</span></div>
+      <div style="display:flex; align-items:center; gap:8px;"><div style="width:12px;height:12px;border-radius:50%;background:#f472b6;"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">Cluster B</span></div>
+      <div style="display:flex; align-items:center; gap:8px;"><div style="width:12px;height:12px;border-radius:50%;background:#67e8f9;"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">Cluster C</span></div>
+      <div style="display:flex; align-items:center; gap:6px; margin-left:16px; padding-left:16px; border-left:1px solid rgba(167,139,250,0.15);">
+        <div style="width:24px;height:2px;background:var(--accent-vivid);"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">PC1 (most variance)</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <div style="width:24px;height:2px;background:var(--accent-pink);"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">PC2</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <div style="width:24px;height:2px;background:rgba(255,255,255,0.15);"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">PC3 (discarded)</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- SLIDE 9C: t-SNE VISUAL EXPLAINER -->
+<section class="slide slide-tsne-explainer" data-slide="9c">
+  <div class="slide-inner">
+    <div class="section-label reveal" style="text-align:center">How t-SNE Works</div>
+    <h2 class="section-title reveal reveal-delay-1" style="text-align:center; margin-bottom:16px;">t-SNE: Preserving Neighborhoods</h2>
+    <p style="text-align:center; color:var(--text-secondary); font-size:15px; margin-bottom:24px;" class="reveal reveal-delay-1">t-SNE measures pairwise similarities in high-dimensional space, then iteratively arranges points in 2D so that nearby neighbors stay close, pulling clusters apart while compressing them tightly.</p>
+    <div style="display:grid; grid-template-columns:1fr 80px 1fr; gap:0; align-items:center;" class="reveal reveal-delay-2">
+      <div style="text-align:center;">
+        <div style="font-family:var(--serif); font-size:20px; font-weight:700; margin-bottom:4px; color:var(--accent-light);">High-Dimensional Space (3D view)</div>
+        <div style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-bottom:12px;">Clusters overlap · hard to separate linearly</div>
+        <div style="position:relative; display:inline-block; width:100%;">
+          <canvas id="tsneBeforeCanvas" width="700" height="520" style="width:100%; height:420px; border-radius:12px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.12); cursor:grab;"></canvas>
+          <button id="tsne3dPlayBtn" style="position:absolute; bottom:10px; left:10px; background:rgba(167,139,250,0.2); border:1px solid rgba(167,139,250,0.3); color:var(--accent-pink); font-family:var(--mono); font-size:11px; padding:6px 14px; border-radius:6px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+            <svg id="tsne3dPauseIcon" width="12" height="12" viewBox="0 0 320 512" fill="currentColor"><path d="M48 64C21.5 64 0 85.5 0 112V400c0 26.5 21.5 48 48 48H80c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H48zm192 0c-26.5 0-48 21.5-48 48V400c0 26.5 21.5 48 48 48h32c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H240z"/></svg>
+            <svg id="tsne3dPlayIcon" width="12" height="12" viewBox="0 0 384 512" fill="currentColor" style="display:none;"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.8 23-24.1 23-41s-8.7-32.2-23-41L73 39z"/></svg>
+            <span id="tsne3dBtnLabel">Pause</span>
+          </button>
+          <button id="tsne3dZoomIn" style="position:absolute; bottom:10px; left:100px; background:rgba(167,139,250,0.2); border:1px solid rgba(167,139,250,0.3); color:var(--accent-pink); font-family:var(--mono); font-size:14px; width:30px; height:30px; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center;">+</button>
+          <button id="tsne3dZoomOut" style="position:absolute; bottom:10px; left:134px; background:rgba(167,139,250,0.2); border:1px solid rgba(167,139,250,0.3); color:var(--accent-pink); font-family:var(--mono); font-size:14px; width:30px; height:30px; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center;">−</button>
+        </div>
+      </div>
+      <div style="text-align:center;">
+        <svg width="48" height="48" viewBox="0 0 448 512" fill="var(--accent-pink)" style="opacity:0.5;"><path d="M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"/></svg>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--accent-pink); margin-top:8px;">t-SNE</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-family:var(--serif); font-size:20px; font-weight:700; margin-bottom:4px; color:var(--accent-pink);">t-SNE 2D Embedding</div>
+        <div style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-bottom:12px;">Neighbors preserved · clusters separated</div>
+        <div style="position:relative; display:inline-block; width:100%;">
+          <canvas id="tsneAfterCanvas" width="700" height="520" style="width:100%; height:420px; border-radius:12px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.12);"></canvas>
+          <button id="tsneReplayBtn" style="position:absolute; bottom:10px; left:10px; background:rgba(167,139,250,0.2); border:1px solid rgba(167,139,250,0.3); color:var(--accent-pink); font-family:var(--mono); font-size:11px; padding:6px 14px; border-radius:6px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+            <svg width="12" height="12" viewBox="0 0 512 512" fill="currentColor"><path d="M463.5 224H472c13.3 0 24-10.7 24-24V72c0-9.7-5.8-18.5-14.8-22.2s-19.3-1.7-26.2 5.2L413.4 96.6c-87.6-86.5-228.7-86.2-315.8 1c-87.5 87.5-87.5 229.3 0 316.8s229.3 87.5 316.8 0c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0c-62.5 62.5-163.8 62.5-226.3 0s-62.5-163.8 0-226.3c62.2-62.2 162.7-62.5 225.3-1L327 183c-6.9 6.9-8.9 17.2-5.2 26.2s12.5 14.8 22.2 14.8H463.5z"/></svg>
+            <span>Replay</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:24px;" class="reveal reveal-delay-3">
+      <div style="padding:16px 20px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.1); border-radius:10px;">
+        <div style="font-family:var(--serif); font-size:15px; font-weight:700; margin-bottom:6px; color:var(--accent-pink);">1. Compute Similarities</div>
+        <div style="font-size:12px; color:var(--text-secondary); line-height:1.5;">For each point, measure Gaussian probability of every other point being its neighbor in high-D space.</div>
+      </div>
+      <div style="padding:16px 20px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.1); border-radius:10px;">
+        <div style="font-family:var(--serif); font-size:15px; font-weight:700; margin-bottom:6px; color:var(--accent-pink);">2. Initialize Random 2D</div>
+        <div style="font-size:12px; color:var(--text-secondary); line-height:1.5;">Place all points randomly in 2D. Compute the same pairwise similarities using a Student-t distribution.</div>
+      </div>
+      <div style="padding:16px 20px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.1); border-radius:10px;">
+        <div style="font-family:var(--serif); font-size:15px; font-weight:700; margin-bottom:6px; color:var(--accent-pink);">3. Minimize KL Divergence</div>
+        <div style="font-size:12px; color:var(--text-secondary); line-height:1.5;">Iteratively move 2D points via gradient descent until the 2D similarities match the high-D ones as closely as possible.</div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:center; gap:24px; margin-top:16px;" class="reveal reveal-delay-3">
+      <div style="display:flex; align-items:center; gap:8px;"><div style="width:12px;height:12px;border-radius:50%;background:#a78bfa;"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">Cluster A</span></div>
+      <div style="display:flex; align-items:center; gap:8px;"><div style="width:12px;height:12px;border-radius:50%;background:#f472b6;"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">Cluster B</span></div>
+      <div style="display:flex; align-items:center; gap:8px;"><div style="width:12px;height:12px;border-radius:50%;background:#67e8f9;"></div><span style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">Cluster C</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 10: CONTEXTUAL -->
+<section class="slide slide-contextual" data-slide="10"><div class="slide-inner">
+  <div class="era-badge reveal">2018–Present · The Contextual Awakening</div>
+  <h2 class="section-title reveal reveal-delay-1">Context Changes Everything</h2>
+  <div class="contextual-models">
+    <div class="ctx-card reveal reveal-delay-2"><div class="ctx-year">2018</div><h3>ELMo</h3><p>Introduced deep contextualized representations. A word's embedding finally shifted based on its surrounding sentence.</p><div class="key-insight">Same word → different vectors depending on context</div></div>
+    <div class="ctx-card reveal reveal-delay-3"><div class="ctx-year">2018</div><h3>BERT</h3><p>Bidirectional Encoder Representations from Transformers. Read text in both directions simultaneously, the gold standard for understanding.</p><div class="key-insight">Reads left-to-right AND right-to-left at once</div></div>
+    <div class="ctx-card reveal reveal-delay-4"><div class="ctx-year">2018–</div><h3>GPT</h3><p>Generative Pre-trained Transformer. Built to predict the next token and proved that generation at scale yields understanding.</p><div class="key-insight">Understanding emerges from generation at scale</div></div>
+  </div>
+</div></section>
+
+<!-- SLIDE 11: COMPARISON -->
+<section class="slide slide-comparison" data-slide="11"><div class="slide-inner">
+  <div class="section-label reveal" style="text-align:center">Analysis</div>
+  <h2 class="section-title reveal reveal-delay-1" style="text-align:center">Static vs. Contextual Embeddings</h2>
+  <div class="comparison-grid reveal reveal-delay-2">
+    <div class="comp-col static-col"><h3 style="color:var(--accent-primary)">Static</h3>
+      <div class="comp-item"><div class="comp-label">Representation</div><div class="comp-value">One fixed vector per word</div></div>
+      <div class="comp-item"><div class="comp-label">Polysemy</div><div class="comp-value">Cannot distinguish word senses</div></div>
+      <div class="comp-item"><div class="comp-label">Training</div><div class="comp-value">Shallow networks, fast to train</div></div>
+      <div class="comp-item"><div class="comp-label">Size</div><div class="comp-value">100–300 dimensions typical</div></div>
+      <div class="bank-example"><div class="example-label">The word "bank"</div><div class="example-text">Always the <em>same vector</em>, whether it means a river bank or a financial bank.</div></div>
+    </div>
+    <div class="vs-divider">vs</div>
+    <div class="comp-col ctx-col"><h3 style="color:var(--accent-pink)">Contextual</h3>
+      <div class="comp-item"><div class="comp-label">Representation</div><div class="comp-value">Different vector per occurrence</div></div>
+      <div class="comp-item"><div class="comp-label">Polysemy</div><div class="comp-value">Naturally resolves ambiguity</div></div>
+      <div class="comp-item"><div class="comp-label">Training</div><div class="comp-value">Deep transformers, billions of params</div></div>
+      <div class="comp-item"><div class="comp-label">Size</div><div class="comp-value">768–4096+ dimensions</div></div>
+      <div class="bank-example"><div class="example-label">The word "bank"</div><div class="example-text"><em>Different vectors</em> for "river bank" vs "bank account", where context shapes the representation.</div></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- SLIDE 12: LLM PIPELINE -->
+<section class="slide slide-llm-pipeline" data-slide="12"><div class="slide-inner">
+  <div class="section-label reveal" style="text-align:center">Inside the Machine</div>
+  <h2 class="section-title reveal reveal-delay-1" style="text-align:center">How Embeddings Power a Modern LLM</h2>
+  <div class="reveal reveal-delay-2">
+    <div class="pipeline-flow" id="pipelineFlow">
+      <div class="pipeline-stage"><div class="stage-box" id="stage-1"><div class="stage-icon"><svg width="26" height="26" viewBox="0 0 384 512" fill="var(--accent-cyan)"><path d="M64 0C28.7 0 0 28.7 0 64V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V160H256c-17.7 0-32-14.3-32-32V0H64zM256 0V128H384L256 0zM112 256H272c8.8 0 16 7.2 16 16s-7.2 16-16 16H112c-8.8 0-16-7.2-16-16s7.2-16 16-16zm0 64H272c8.8 0 16 7.2 16 16s-7.2 16-16 16H112c-8.8 0-16-7.2-16-16s7.2-16 16-16zm0 64H272c8.8 0 16 7.2 16 16s-7.2 16-16 16H112c-8.8 0-16-7.2-16-16s7.2-16 16-16z"/></svg></div><div class="stage-name">Raw Text</div><div class="stage-desc">"The cat sat"</div></div></div>
+      <div class="pipeline-arrow"><svg viewBox="0 0 32 20"><path d="M0 10 L24 10 M18 4 L26 10 L18 16"/></svg></div>
+      <div class="pipeline-stage"><div class="stage-box" id="stage-2"><div class="stage-icon"><svg width="22" height="22" viewBox="0 0 512 512" fill="var(--accent-pink)"><path d="M192 104.8c0-9.2-5.8-17.3-13.2-22.8C167.2 73.3 160 61.3 160 48c0-26.5 28.7-48 64-48s64 21.5 64 48c0 13.3-7.2 25.3-18.8 34c-7.4 5.5-13.2 13.6-13.2 22.8c0 12.8 10.4 23.2 23.2 23.2H336c26.5 0 48 21.5 48 48v56.8c0 12.8 10.4 23.2 23.2 23.2c9.2 0 17.3-5.8 22.8-13.2c8.7-11.6 20.7-18.8 34-18.8c26.5 0 48 28.7 48 64s-21.5 64-48 64c-13.3 0-25.3-7.2-34-18.8c-5.5-7.4-13.6-13.2-22.8-13.2c-12.8 0-23.2 10.4-23.2 23.2V384c0 26.5-21.5 48-48 48H279.2c-12.8 0-23.2-10.4-23.2-23.2c0-9.2 5.8-17.3 13.2-22.8c11.6-8.7 18.8-20.7 18.8-34c0-26.5-28.7-48-64-48s-64 21.5-64 48c0 13.3 7.2 25.3 18.8 34c7.4 5.5 13.2 13.6 13.2 22.8c0 12.8-10.4 23.2-23.2 23.2H48c-26.5 0-48-21.5-48-48V279.2c0-12.8 10.4-23.2 23.2-23.2c9.2 0 17.3 5.8 22.8 13.2C54.7 280.8 66.7 288 80 288c26.5 0 48-28.7 48-64s-21.5-64-48-64c-13.3 0-25.3 7.2-34 18.8C40.5 184.2 32.4 190 23.2 190C10.4 190 0 179.6 0 166.8V128c0-26.5 21.5-48 48-48H168.8c12.8 0 23.2 10.4 23.2 23.2z"/></svg></div><div class="stage-name">Tokenizer</div><div class="stage-desc">Split → Token IDs</div></div></div>
+      <div class="pipeline-arrow"><svg viewBox="0 0 32 20"><path d="M0 10 L24 10 M18 4 L26 10 L18 16"/></svg></div>
+      <div class="pipeline-stage"><div class="stage-box" id="stage-3"><div class="stage-icon"><svg width="26" height="26" viewBox="0 0 512 512" fill="var(--accent-vivid)"><path d="M64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V96c0-35.3-28.7-64-64-64H64zm88 64v64H64V96h88zm0 128H64V160h88v64zm128 0H192V160h88v64zm128 0H320V160h88v64zM64 288h88v64H64V288zm128 0h88v64H192V288zm128 0h88v64H320V288zM64 416V384h88v32H64zm128 0V384h88v32H192zm128 0V384h88v32H320z"/></svg></div><div class="stage-name">Embedding</div><div class="stage-desc">ID → Dense Vector</div></div></div>
+      <div class="pipeline-arrow"><svg viewBox="0 0 32 20"><path d="M0 10 L24 10 M18 4 L26 10 L18 16"/></svg></div>
+      <div class="pipeline-stage"><div class="stage-box" id="stage-4"><div class="stage-icon"><svg width="26" height="26" viewBox="0 0 640 512" fill="var(--accent-gold)"><path d="M128 64c0-17.7 14.3-32 32-32H320c17.7 0 32 14.3 32 32V256h96V160c0-17.7 14.3-32 32-32H608c17.7 0 32 14.3 32 32s-14.3 32-32 32H512V352c0 17.7-14.3 32-32 32H320c-17.7 0-32-14.3-32-32V192H192V352c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32h96V64z"/></svg></div><div class="stage-name">+ Position</div><div class="stage-desc">Sequence order</div></div></div>
+      <div class="pipeline-arrow"><svg viewBox="0 0 32 20"><path d="M0 10 L24 10 M18 4 L26 10 L18 16"/></svg></div>
+      <div class="pipeline-stage"><div class="stage-box" id="stage-5"><div class="stage-icon"><svg width="26" height="26" viewBox="0 0 512 512" fill="var(--accent-light)"><path d="M184 0c30.9 0 56 25.1 56 56V456c0 30.9-25.1 56-56 56c-28.9 0-52.7-21.9-55.7-50.1c-5.2 1.4-10.7 2.1-16.3 2.1c-35.3 0-64-28.7-64-64c0-7.4 1.3-14.6 3.6-21.2C21.4 367.4 0 338.2 0 304c0-31.9 18.7-59.5 45.8-72.3C37.1 220.8 32 207 32 192c0-30.7 21.6-56.3 50.4-62.6C80.8 123.9 80 118 80 112c0-29.9 20.6-55.1 48.3-62.1C131.3 21.9 155.1 0 184 0zM328 0c28.9 0 52.6 21.9 55.7 49.9c27.8 7 48.3 32.1 48.3 62.1c0 6-.8 11.9-2.4 17.4c28.8 6.2 50.4 31.9 50.4 62.6c0 15-5.1 28.8-13.8 39.7C493.3 244.5 512 272.1 512 304c0 34.2-21.4 63.4-51.6 74.8c2.3 6.6 3.6 13.8 3.6 21.2c0 35.3-28.7 64-64 64c-5.6 0-11.1-.7-16.3-2.1c-3 28.2-26.8 50.1-55.7 50.1c-30.9 0-56-25.1-56-56V56c0-30.9 25.1-56 56-56z"/></svg></div><div class="stage-name">Transformer</div><div class="stage-desc">Attention × N</div></div></div>
+      <div class="pipeline-arrow"><svg viewBox="0 0 32 20"><path d="M0 10 L24 10 M18 4 L26 10 L18 16"/></svg></div>
+      <div class="pipeline-stage"><div class="stage-box" id="stage-6"><div class="stage-icon"><svg width="26" height="26" viewBox="0 0 512 512" fill="var(--accent-emerald)"><path d="M256 448c141.4 0 256-93.1 256-208S397.4 32 256 32S0 125.1 0 240c0 45.1 17.7 86.8 47.7 120.9c-1.9 24.5-11.4 46.3-21.4 62.9c-5.5 9.2-11.1 16.6-15.2 21.6c-2.1 2.5-3.7 4.4-4.9 5.7c-.6 .6-1 1.1-1.3 1.4l-.3 .3c0 0 0 0 0 0c0 0 0 0 0 0s0 0 0 0c-4.6 4.6-5.9 11.4-3.4 17.4c2.5 6 8.3 9.9 14.8 9.9c28.7 0 57.6-8.9 81.6-19.3c22.9-10 42.4-21.8 54.6-30.5c20.2 6.5 41.7 10.1 64 10.3zM128 208a32 32 0 1 1 0 64 32 32 0 1 1 0-64zm128 0a32 32 0 1 1 0 64 32 32 0 1 1 0-64zm96 32a32 32 0 1 1 64 0 32 32 0 1 1-64 0z"/></svg></div><div class="stage-name">Output</div><div class="stage-desc">Next token</div></div></div>
+    </div>
+  </div>
+  <div class="pipeline-details reveal reveal-delay-3">
+    <div class="detail-box"><h4>The Embedding Layer is Learned</h4><p>The embedding matrix is not hand-crafted. It is a trainable parameter. During pre-training on billions of tokens, the model adjusts every vector to minimize prediction error. The resulting geometry encodes rich semantic and syntactic relationships.</p></div>
+    <div class="detail-box"><h4>Scale of Modern Embeddings</h4><p>GPT-4 class models use vocabularies of ~100K tokens with embedding dimensions of 4096–12288. That's a single matrix with over a <em style="color:var(--accent-light)">billion parameters</em>, just for the embedding layer alone.</p></div>
+  </div>
+</div></section>
+
+<!-- SLIDE 13: TOKENIZATION -->
+<section class="slide slide-tokenization" data-slide="13"><div class="slide-inner">
+  <div class="section-label reveal" style="text-align:center">Step 1</div>
+  <h2 class="section-title reveal reveal-delay-1" style="text-align:center">Tokenization: Breaking Text into Pieces</h2>
+  <div class="token-demo reveal reveal-delay-2">
+    <div class="token-input">"Embeddings are fascinating"</div>
+    <div class="token-arrow-down">↓</div>
+    <div class="token-stage-label">Subword Tokens (BPE)</div>
+    <div class="token-output" id="tokenOutput"></div>
+    <div class="token-arrow-down">↓</div>
+    <div class="token-stage-label">Token IDs (Vocabulary Index)</div>
+    <div class="id-output" id="idOutput"></div>
+  </div>
+  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:48px;" class="reveal reveal-delay-3">
+    <div style="padding:24px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.1); border-radius:12px;"><div style="font-family:var(--serif); font-size:18px; font-weight:700; margin-bottom:8px; color:var(--accent-light);">BPE</div><div style="font-size:13px; color:var(--text-secondary); line-height:1.6;">Byte Pair Encoding merges the most frequent character pairs iteratively, building a vocabulary of common subword units from raw text.</div></div>
+    <div style="padding:24px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.1); border-radius:12px;"><div style="font-family:var(--serif); font-size:18px; font-weight:700; margin-bottom:8px; color:var(--accent-pink);">WordPiece</div><div style="font-size:13px; color:var(--text-secondary); line-height:1.6;">Used by BERT. Similar to BPE but selects merges that maximize the likelihood of the training data.</div></div>
+    <div style="padding:24px; background:var(--bg-surface); border:1px solid rgba(103,232,249,0.1); border-radius:12px;"><div style="font-family:var(--serif); font-size:18px; font-weight:700; margin-bottom:8px; color:var(--accent-cyan);">SentencePiece</div><div style="font-size:13px; color:var(--text-secondary); line-height:1.6;">Language-agnostic tokenizer treating input as raw bytes. Handles any script (Chinese, Arabic, emoji) without pre-processing.</div></div>
+  </div>
+</div></section>
+
+<!-- SLIDE 14: EMBEDDING LOOKUP -->
+<section class="slide slide-lookup" data-slide="14"><div class="slide-inner">
+  <div class="section-label reveal" style="text-align:center">Step 2</div>
+  <h2 class="section-title reveal reveal-delay-1" style="text-align:center">The Embedding Lookup Table</h2>
+  <p style="text-align:center; color:var(--text-secondary); font-size:16px; margin-top:-40px; margin-bottom:32px;" class="reveal reveal-delay-1">Each token ID indexes a single row in a learned weight matrix, instantly producing a dense vector.</p>
+  <div class="lookup-demo reveal reveal-delay-2" id="lookupDemo">
+    <div class="lookup-tokens" id="lookupTokens"></div>
+    <div class="lookup-arrows" id="lookupArrows"></div>
+    <div class="lookup-matrix"><div class="matrix-label">Embedding Matrix W<sub>e</sub>, shape [V × d]</div><table class="matrix-table" id="matrixTable"></table><div class="matrix-dim-label">← d dimensions (e.g. 4096) →</div></div>
+  </div>
+</div></section>
+
+<!-- SLIDE 15: POSITIONAL ENCODING -->
+<section class="slide slide-positional" data-slide="15"><div class="slide-inner">
+  <div class="section-label reveal" style="text-align:center">Step 3</div>
+  <h2 class="section-title reveal reveal-delay-1" style="text-align:center">Positional Encoding: Where in the Sentence?</h2>
+  <p style="text-align:center; color:var(--text-secondary); font-size:16px; margin-top:-40px; margin-bottom:16px;" class="reveal reveal-delay-1">Transformers have no inherent sense of order. Positional encodings inject sequence information into the embedding vectors.</p>
+  <div class="reveal reveal-delay-2" style="margin-top:40px;">
+    <div class="pos-equation-row">
+      <div class="pos-vector-box token-vec"><div class="pos-vec-label" style="color:var(--accent-light)">Token Embedding</div><div class="pos-vec-values">[0.23, -0.81, 0.45, ...]</div></div>
+      <div class="pos-op">+</div>
+      <div class="pos-vector-box pos-vec"><div class="pos-vec-label" style="color:var(--accent-gold)">Position Encoding</div><div class="pos-vec-values">[0.84, 0.54, 0.31, ...]</div></div>
+      <div class="pos-op">=</div>
+      <div class="pos-vector-box final-vec"><div class="pos-vec-label" style="color:var(--accent-pink)">Input to Transformer</div><div class="pos-vec-values">[0.54, -0.12, 0.97, ...]</div></div>
+    </div>
+    <div class="wave-canvas"><canvas id="posWaveCanvas"></canvas></div>
+    <div style="text-align:center; margin-top:12px; font-family:var(--mono); font-size:11px; color:var(--text-muted);">Sinusoidal positional encodings: each row is a position, each column a dimension. Different frequencies encode position at multiple scales.</div>
+  </div>
+</div></section>
+
+<!-- SLIDE 16: ATTENTION -->
+<section class="slide slide-attention" data-slide="16"><div class="slide-inner">
+  <div class="section-label reveal" style="text-align:center">Step 4</div>
+  <h2 class="section-title reveal reveal-delay-1" style="text-align:center">Self-Attention: Embeddings Talk to Each Other</h2>
+  <p style="text-align:center; color:var(--text-secondary); font-size:16px; margin-top:-40px; margin-bottom:16px;" class="reveal reveal-delay-1">Each token's embedding is updated by attending to every other token, learning which words matter most for each position.</p>
+  <div class="attention-demo reveal reveal-delay-2" style="text-align:center;">
+    <div style="margin-bottom:12px;">
+      <button id="attnPlayBtn" style="background:rgba(139,92,246,0.2); border:1px solid rgba(139,92,246,0.3); color:var(--accent-light); font-family:var(--mono); font-size:11px; padding:6px 14px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+        <svg id="attnPauseIcon" width="12" height="12" viewBox="0 0 320 512" fill="currentColor"><path d="M48 64C21.5 64 0 85.5 0 112V400c0 26.5 21.5 48 48 48H80c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H48zm192 0c-26.5 0-48 21.5-48 48V400c0 26.5 21.5 48 48 48h32c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H240z"/></svg>
+        <svg id="attnPlayIcon" width="12" height="12" viewBox="0 0 384 512" fill="currentColor" style="display:none;"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.8 23-24.1 23-41s-8.7-32.2-23-41L73 39z"/></svg>
+        <span id="attnBtnLabel">Pause</span>
+      </button>
+      <span style="font-family:var(--mono); font-size:10px; color:var(--text-muted); margin-left:12px;">Click any word to inspect its attention</span>
+    </div>
+    <div class="attn-sentence" id="attnSentence"></div>
+    <div style="text-align:center; margin:16px 0;"><div id="attnHeatmap" class="attn-heatmap"></div></div>
+    <div style="text-align:center; margin-top:16px; font-family:var(--mono); font-size:11px; color:var(--text-muted);">Attention weights: brighter = stronger connection between tokens.</div>
+  </div>
+</div></section>
+
+<!-- SLIDE 17: ARCHITECTURE -->
+<section class="slide slide-architecture" data-slide="17"><div class="slide-inner">
+  <div class="section-label reveal" style="text-align:center">The Complete Picture</div>
+  <h2 class="section-title reveal reveal-delay-1" style="text-align:center; margin-bottom:32px;">Transformer Architecture: Embeddings in Context</h2>
+  <div class="arch-flow reveal reveal-delay-2">
+    <div class="arch-layer input-layer"><h4>Input Tokens</h4><p>"The cat sat on the mat" → [464, 3797, 3332, 319, 464, 2616]</p><span class="arch-badge">Tokenizer</span></div>
+    <div class="arch-connector"><div class="conn-dot" style="animation-delay:0s"></div></div>
+    <div class="arch-layer embed-layer"><h4>Embedding Layer</h4><p>Token IDs → Dense vectors via learned lookup matrix W<sub>e</sub> ∈ ℝ<sup>V×d</sup></p><span class="arch-badge">~1B params</span></div>
+    <div class="arch-connector"><div class="conn-dot" style="animation-delay:0.3s"></div></div>
+    <div class="arch-layer pos-layer"><h4>+ Positional Encoding</h4><p>Sinusoidal or learned position vectors added element-wise to token embeddings</p><span class="arch-badge">Sequence order</span></div>
+    <div class="arch-connector"><div class="conn-dot" style="animation-delay:0.6s"></div></div>
+    <div class="arch-layer transformer-layer"><h4>Transformer Blocks × N</h4><p>Multi-Head Self-Attention → LayerNorm → Feed-Forward → LayerNorm (repeated 32–128 times)</p><span class="arch-badge">e.g. 96 in GPT-3</span></div>
+    <div class="arch-connector"><div class="conn-dot" style="animation-delay:0.9s"></div></div>
+    <div class="arch-layer output-layer"><h4>Output Projection</h4><p>Final hidden state → vocabulary logits via W<sub>e</sub><sup>T</sup> (weight tying) → softmax → next token</p><span class="arch-badge">Prediction</span></div>
+  </div>
+</div></section>
+
+<!-- SLIDE 18: TOOLS -->
+<section class="slide slide-tools" data-slide="18"><div class="slide-inner">
+  <div class="section-label reveal" style="text-align:center">Resources</div>
+  <h2 class="section-title reveal reveal-delay-1" style="text-align:center">Explore & Visualize Embeddings</h2>
+  <div class="tools-grid">
+    <div class="tool-card reveal reveal-delay-2"><div class="tool-icon"><svg width="24" height="24" viewBox="0 0 512 512" fill="var(--accent-vivid)"><path d="M234.5 5.7c13.9-5 29.1-5 43.1 0l192 68.3C495 83.4 512 107.5 512 134.6V377.4c0 27-17 51.2-42.5 60.3l-192 68.3c-13.9 5-29.1 5-43.1 0l-192-68.3C17 428.6 0 404.5 0 377.4V134.6c0-27 17-51.2 42.5-60.3l192-68.3zM256 66L82.3 128 256 190l173.7-62L256 66zm32 368.6l160-56.9V174.8L288 237.8v196.8z"/></svg></div><h3>TensorFlow Projector</h3><p>Interactive 3D visualization of embedding spaces with PCA, t-SNE, and custom projections.</p><div class="tool-url">projector.tensorflow.org</div></div>
+    <div class="tool-card reveal reveal-delay-3"><div class="tool-icon"><svg width="24" height="24" viewBox="0 0 512 512" fill="var(--accent-pink)"><path d="M160 0c-17.7 0-32 14.3-32 32s14.3 32 32 32h32V192c-68.4 7.7-120 67-120 138.7c0 14.1 2.1 27.7 5.9 40.5C34.6 393.4 0 443.5 0 501.5C0 507.4 4.8 512 10.7 512H288h96c88.4 0 160-71.6 160-160c0-76.7-54-140.7-126-156.2C415.8 142.3 384 94.2 384 39.6c0-2.6-.1-5.1-.4-7.6c-1.4-12.2-7.7-23-17.2-30.3C357.7 .5 346.5-2 335.4 1.7c-11.1 3.7-19.4 13-21.8 24.6c-1 5-1.6 10.1-1.6 15.4c0 31.8 19.4 59.1 47.1 70.7c-19.1 33.5-31.5 71.3-35.3 111.6H288V64h32c17.7 0 32-14.3 32-32s-14.3-32-32-32H160zM288 448H192c-17.7 0-32-14.3-32-32s14.3-32 32-32h96c17.7 0 32 14.3 32 32s-14.3 32-32 32z"/></svg></div><h3>Transformer Explainer</h3><p>Visual walkthrough of how transformers process text, from tokenization through attention to predictions.</p><div class="tool-url">poloclub.github.io/transformer-explainer</div></div>
+    <div class="tool-card reveal reveal-delay-4"><div class="tool-icon"><svg width="24" height="24" viewBox="0 0 512 512" fill="var(--accent-cyan)"><path d="M32 32c17.7 0 32 14.3 32 32V400c0 8.8 7.2 16 16 16H480c17.7 0 32 14.3 32 32s-14.3 32-32 32H80c-44.2 0-80-35.8-80-80V64C0 46.3 14.3 32 32 32zm96 96a32 32 0 1 1 64 0 32 32 0 1 1-64 0zm128 32a32 32 0 1 1 0 64 32 32 0 1 1 0-64zm96-96a32 32 0 1 1 64 0 32 32 0 1 1-64 0zm32 160a32 32 0 1 1 0 64 32 32 0 1 1 0-64zM192 288a32 32 0 1 1 64 0 32 32 0 1 1-64 0z"/></svg></div><h3>Embeddings Viz</h3><p>Open-source toolkit for custom embedding visualizations with various reduction techniques.</p><div class="tool-url">github.com/grafael/embeddings-viz</div></div>
+  </div>
+</div></section>
+
+<!-- SLIDE 19: CLOSING -->
+<section class="slide slide-closing" data-slide="19"><div class="slide-inner">
+  <div class="reveal"><div class="section-label" style="text-align:center; margin-bottom:24px;">Conclusion</div></div>
+  <h2 class="closing-title reveal reveal-delay-1">Words Became Numbers.<br>Numbers Became Understanding.</h2>
+  <p class="closing-text reveal reveal-delay-2">From counting word frequencies to contextual transformers, the story of embeddings is the story of how machines learned to grasp the meaning behind language, and how that breakthrough now powers the AI systems reshaping our world.</p>
+</div></section>
+
+<!-- SLIDE 20: Q&A -->
+<section class="slide slide-qa" data-slide="20"><div class="slide-inner" style="text-align:center;">
+  <div class="reveal">
+    <svg width="64" height="64" viewBox="0 0 512 512" fill="var(--accent-vivid)" style="margin-bottom:32px; opacity:0.6;"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM169.8 165.3c7.9-22.3 29.1-37.3 52.8-37.3h58.3c34.9 0 63.1 28.3 63.1 63.1c0 22.6-12.1 43.5-31.7 54.8L280 264.4c-.2 13-10.9 23.6-24 23.6c-13.3 0-24-10.7-24-24V250.5c0-8.6 4.6-16.5 12.1-20.8l44.3-25.4c4.7-2.7 7.6-7.7 7.6-13.1c0-8.4-6.8-15.1-15.1-15.1H222.6c-3.4 0-6.4 2.1-7.5 5.3l-.4 1.2c-4.4 12.5-18.2 19-30.6 14.6s-19-18.2-14.6-30.6l.4-1.2zM224 352a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"/></svg>
+  </div>
+  <h2 class="reveal reveal-delay-1" style="font-family:var(--serif); font-size:64px; font-weight:900; line-height:1.1; margin-bottom:48px; background:linear-gradient(135deg, var(--accent-light), var(--accent-pink)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">Questions & Answers</h2>
+  <div class="reveal reveal-delay-2" style="display:inline-flex; align-items:center; gap:10px; padding:14px 28px; background:var(--bg-surface); border:1px solid rgba(167,139,250,0.15); border-radius:10px;">
+    <svg width="18" height="18" viewBox="0 0 448 512" fill="var(--accent-light)"><path d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.83-48.3 93.97 0 111.28 61.9 111.28 142.3V448z"/></svg>
+    <a href="https://www.linkedin.com/in/grafael/" target="_blank" style="font-family:var(--mono); font-size:14px; color:var(--accent-light); text-decoration:none;">linkedin.com/in/grafael</a>
+  </div>
+</div></section>
+
+<script>
+// NAV
+const slides=document.querySelectorAll('.slide'),navDots=document.getElementById('navDots'),navCounter=document.getElementById('navCounter');
+slides.forEach((_,i)=>{const d=document.createElement('button');d.className='nav-dot';d.addEventListener('click',()=>slides[i].scrollIntoView({behavior:'smooth'}));navDots.appendChild(d);});
+function updateNav(){const s=window.scrollY+window.innerHeight/2;let c=0;slides.forEach((sl,i)=>{if(s>=sl.offsetTop)c=i;});document.querySelectorAll('.nav-dot').forEach((d,i)=>d.classList.toggle('active',i===c));navCounter.textContent=String(c+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');}
+const observer=new IntersectionObserver(e=>{e.forEach(en=>{if(en.isIntersecting)en.target.classList.add('visible');});},{threshold:0.15});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+window.addEventListener('scroll',updateNav);updateNav();
+
+// Keyboard navigation
+window.addEventListener('keydown', e => {
+  if(e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    const scrollPos = window.scrollY + window.innerHeight / 2;
+    let current = 0;
+    slides.forEach((s, i) => { if(scrollPos >= s.offsetTop) current = i; });
+    const next = Math.min(current + 1, slides.length - 1);
+    slides[next].scrollIntoView({ behavior: 'smooth' });
+  }
+  if(e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    const scrollPos = window.scrollY + window.innerHeight / 2;
+    let current = 0;
+    slides.forEach((s, i) => { if(scrollPos >= s.offsetTop) current = i; });
+    const prev = Math.max(current - 1, 0);
+    slides[prev].scrollIntoView({ behavior: 'smooth' });
+  }
+});
+
+// HERO
+(function(){const v=document.getElementById('heroViz');if(!v)return;const w=['king','queen','man','woman','Paris','France','Tokyo','Japan','cat','dog','happy','sad','run','walk'],c=['var(--accent-primary)','var(--accent-pink)','var(--accent-cyan)','var(--accent-vivid)','var(--accent-gold)'];
+w.forEach((word,i)=>{const x=20+Math.random()*60,y=10+Math.random()*80,s=6+Math.random()*8;const n=document.createElement('div');n.className='hero-particle';n.style.cssText=`left:${x}%;top:${y}%;width:${s}px;height:${s}px;background:${c[i%c.length]};animation-delay:${i*0.4}s;opacity:0.6;`;v.appendChild(n);const l=document.createElement('div');l.style.cssText=`position:absolute;left:${x}%;top:${y}%;transform:translate(12px,-4px);font-family:var(--mono);font-size:11px;color:var(--text-muted);pointer-events:none;`;l.textContent=word;v.appendChild(l);});
+for(let i=0;i<8;i++){const l=document.createElement('div');l.className='hero-vector-line';l.style.cssText=`top:${15+Math.random()*70}%;left:${Math.random()*60}%;width:${80+Math.random()*200}px;animation-delay:${i*0.5}s;transform:rotate(${-20+Math.random()*40}deg);`;v.appendChild(l);}})();
+
+// EMBED VIZ
+(function(){const v=document.getElementById('embedViz');if(!v)return;const d=[0.82,0.15,-0.43,0.67,-0.21,0.91,0.33,-0.55,0.48,0.12],c=['var(--accent-vivid)','var(--accent-pink)','var(--accent-cyan)','var(--accent-gold)','var(--accent-primary)'];
+d.forEach((val,i)=>{const b=document.createElement('div');b.className='vector-bar';const f=document.createElement('div');f.className='bar';f.style.cssText=`height:0px;background:${c[i%c.length]};opacity:0.7;`;const l=document.createElement('div');l.className='label';l.textContent='d'+(i+1);b.appendChild(f);b.appendChild(l);v.appendChild(b);setTimeout(()=>{f.style.height=Math.abs(val)*80+'px';},800+i*100);});})();
+
+// BOW CHART
+(function(){const ch=document.getElementById('bowChart');if(!ch)return;[{w:'the',c:5,cl:'var(--accent-vivid)'},{w:'cat',c:3,cl:'var(--accent-pink)'},{w:'on',c:2,cl:'var(--accent-primary)'},{w:'mat',c:2,cl:'var(--accent-gold)'},{w:'is',c:2,cl:'var(--accent-cyan)'},{w:'sat',c:1,cl:'var(--accent-vivid)'}].forEach(d=>{const r=document.createElement('div');r.className='bar-row';r.innerHTML=`<div class="bar-label">${d.w}</div><div class="bar-fill" style="width:${(d.c/5)*100}%;background:${d.cl};"><span class="bar-val">${d.c}</span></div>`;ch.appendChild(r);});})();
+
+// PIPELINE
+(function(){const s=document.querySelectorAll('.stage-box');let c=0;function a(){s.forEach(x=>x.classList.remove('active-stage'));if(s[c])s[c].classList.add('active-stage');c=(c+1)%s.length;}setInterval(a,1200);a();})();
+
+// TOKENIZATION
+(function(){const to=document.getElementById('tokenOutput'),io=document.getElementById('idOutput');if(!to)return;
+[{t:'Em',cl:'var(--accent-vivid)',id:3439},{t:'bed',cl:'var(--accent-primary)',id:8510},{t:'dings',cl:'var(--accent-pink)',id:67234},{t:' are',cl:'var(--accent-cyan)',id:527},{t:' fasc',cl:'var(--accent-gold)',id:11275},{t:'inating',cl:'var(--accent-rose)',id:19465}].forEach((t,i)=>{const c=document.createElement('div');c.className='token-chip';c.style.cssText=`background:${t.cl};color:white;animation-delay:${i*0.12}s;`;c.textContent=t.t;to.appendChild(c);const d=document.createElement('div');d.className='id-chip';d.style.animationDelay=(i*0.12+0.4)+'s';d.textContent=t.id;io.appendChild(d);});})();
+
+// LOOKUP
+(function(){const tk=document.getElementById('lookupTokens'),ar=document.getElementById('lookupArrows'),tb=document.getElementById('matrixTable');if(!tk||!tb)return;
+const tokens=['Em','bed','dings','are'],tRows=[2,5,7,1],vSize=8,dims=12;const mx=[];for(let r=0;r<vSize;r++){const row=[];for(let c=0;c<dims;c++)row.push((Math.random()*2-1).toFixed(2));mx.push(row);}
+tokens.forEach((_,i)=>{const e=document.createElement('div');e.className='lookup-token';e.id='lt-'+i;e.textContent=tokens[i];tk.appendChild(e);const a=document.createElement('div');a.className='lookup-arrow-row';a.id='la-'+i;a.textContent='→';ar.appendChild(a);});
+mx.forEach((row,r)=>{const tr=document.createElement('tr');tr.id='mr-'+r;row.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});tb.appendChild(tr);});
+let cur=0;function hl(){tokens.forEach((_,i)=>{document.getElementById('lt-'+i).classList.remove('highlighted');document.getElementById('la-'+i).classList.remove('highlighted');});mx.forEach((_,r)=>document.getElementById('mr-'+r).classList.remove('highlighted'));document.getElementById('lt-'+cur).classList.add('highlighted');document.getElementById('la-'+cur).classList.add('highlighted');document.getElementById('mr-'+tRows[cur]).classList.add('highlighted');cur=(cur+1)%tokens.length;}setInterval(hl,1500);hl();})();
+
+// WAVE CANVAS
+(function(){const cv=document.getElementById('posWaveCanvas');if(!cv)return;const ctx=cv.getContext('2d');let w,h;function rs(){const r=cv.parentElement.getBoundingClientRect();cv.width=r.width*2;cv.height=r.height*2;w=cv.width;h=cv.height;}rs();window.addEventListener('resize',rs);
+let f=0;function dr(){ctx.clearRect(0,0,w,h);const pos=40,dims=20,cW=w/dims,cH=h/pos;for(let p=0;p<pos;p++)for(let d=0;d<dims;d++){const freq=1/Math.pow(10000,(2*Math.floor(d/2))/64);const val=d%2===0?Math.sin(p*freq+f*0.02):Math.cos(p*freq+f*0.02);const int=(val+1)/2;ctx.fillStyle=`rgba(${Math.round(139*int)},${Math.round(92*int*0.6)},${Math.round(246*int)},${0.3+int*0.7})`;ctx.fillRect(d*cW,p*cH,cW-1,cH-1);}f++;requestAnimationFrame(dr);}dr();})();
+
+// ATTENTION HEATMAP
+(function(){
+  const se=document.getElementById('attnSentence'),hm=document.getElementById('attnHeatmap');
+  const attnPlayBtn=document.getElementById('attnPlayBtn');
+  const attnPauseIcon=document.getElementById('attnPauseIcon');
+  const attnPlayIcon=document.getElementById('attnPlayIcon');
+  const attnBtnLabel=document.getElementById('attnBtnLabel');
+  if(!se||!hm)return;
+
+  const words=['The','cat','sat','on','the','mat'];
+  const wt=[[.05,.15,.10,.05,.60,.05],[.08,.10,.45,.12,.05,.20],[.05,.55,.10,.15,.05,.10],[.05,.10,.15,.05,.15,.50],[.55,.10,.05,.10,.10,.10],[.05,.20,.10,.40,.05,.20]];
+  const n=words.length;
+  let attnAnimating=true;
+  let attnInterval;
+  let ar=0;
+
+  // Build word buttons
+  words.forEach((w,i)=>{
+    const e=document.createElement('div');
+    e.className='attn-word';
+    e.textContent=w;
+    e.style.cursor='pointer';
+    e.addEventListener('click',()=>{
+      // Stop animation and select this word
+      attnAnimating=false;
+      if(attnInterval) clearInterval(attnInterval);
+      attnPauseIcon.style.display='none';
+      attnPlayIcon.style.display='block';
+      attnBtnLabel.textContent='Play';
+      ar=i;
+      highlightRow(i);
+    });
+    se.appendChild(e);
+  });
+
+  // Build heatmap grid
+  hm.style.gridTemplateColumns=`60px repeat(${n},56px)`;
+  const co=document.createElement('div');co.className='attn-header';hm.appendChild(co);
+  words.forEach(w=>{const h=document.createElement('div');h.className='attn-header';h.textContent=w;hm.appendChild(h);});
+  wt.forEach((row,i)=>{
+    const rl=document.createElement('div');rl.className='attn-header';rl.textContent=words[i];hm.appendChild(rl);
+    row.forEach((v,j)=>{
+      const c=document.createElement('div');c.className='attn-cell';c.id=`ac-${i}-${j}`;c.textContent=v.toFixed(2);
+      c.style.cursor='pointer';
+      // Click a cell to select that row
+      c.addEventListener('click',()=>{
+        attnAnimating=false;
+        if(attnInterval) clearInterval(attnInterval);
+        attnPauseIcon.style.display='none';
+        attnPlayIcon.style.display='block';
+        attnBtnLabel.textContent='Play';
+        ar=i;
+        highlightRow(i);
+      });
+      hm.appendChild(c);
+    });
+  });
+
+  function highlightRow(row){
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+      const c=document.getElementById(`ac-${i}-${j}`);
+      c.style.background='rgba(139,92,246,0.04)';
+      c.style.color='var(--text-muted)';
+    }
+    for(let j=0;j<n;j++){
+      const v=wt[row][j],intensity=v/0.6,c=document.getElementById(`ac-${row}-${j}`);
+      c.style.background=`rgba(139,92,246,${0.05+intensity*0.5})`;
+      c.style.color=intensity>0.4?'white':'var(--accent-light)';
+    }
+    document.querySelectorAll('.attn-word').forEach((w,i)=>w.classList.toggle('source',i===row));
+  }
+
+  function autoStep(){
+    highlightRow(ar);
+    ar=(ar+1)%n;
+  }
+
+  // Play/Pause button
+  if(attnPlayBtn) attnPlayBtn.addEventListener('click',()=>{
+    attnAnimating=!attnAnimating;
+    attnPauseIcon.style.display=attnAnimating?'block':'none';
+    attnPlayIcon.style.display=attnAnimating?'none':'block';
+    attnBtnLabel.textContent=attnAnimating?'Pause':'Play';
+    if(attnAnimating){
+      attnInterval=setInterval(autoStep,2000);
+    } else {
+      if(attnInterval) clearInterval(attnInterval);
+    }
+  });
+
+  // Start auto animation
+  highlightRow(0);
+  attnInterval=setInterval(autoStep,2000);
+})();
+
+// ========== WORD2VEC 3D PLOT — King - Man + Woman = Queen ==========
+(function(){
+  const canvas = document.getElementById('w2vCanvas');
+  const tableEl = document.getElementById('w2vTable');
+  const playBtn = document.getElementById('w2vPlayBtn');
+  const pauseIcon = document.getElementById('w2vPauseIcon');
+  const playIcon = document.getElementById('w2vPlayIcon');
+  const btnLabel = document.getElementById('w2vBtnLabel');
+  const zoomInBtn = document.getElementById('w2vZoomIn');
+  const zoomOutBtn = document.getElementById('w2vZoomOut');
+  if(!canvas||!tableEl) return;
+  const ctx = canvas.getContext('2d');
+
+  const primary = [
+    { word:'King',   v:[0.90, 0.80, 0.70], color:'#a78bfa', dim:false },
+    { word:'Queen',  v:[0.80, 0.90, 0.80], color:'#f472b6', dim:false },
+    { word:'Man',    v:[0.70, 0.20, 0.60], color:'#67e8f9', dim:false },
+    { word:'Woman',  v:[0.65, 0.25, 0.75], color:'#67e8f9', dim:false },
+  ];
+  const secondary = [
+    { word:'Prince',   v:[0.85, 0.50, 0.55], color:'#a78bfa', dim:true },
+    { word:'Princess', v:[0.75, 0.55, 0.65], color:'#f472b6', dim:true },
+  ];
+  const words = [...primary, ...secondary];
+  const result = { word:'K−M+W', v:[0.85, 0.85, 0.85], color:'#fbbf24', dim:false };
+
+  // Table
+  let thtml = '<div style="display:grid; grid-template-columns:72px 1fr; gap:4px 8px;">';
+  thtml += '<div style="color:var(--text-muted); font-size:10px; border-bottom:1px solid rgba(167,139,250,0.1); padding-bottom:4px;">WORD</div>';
+  thtml += '<div style="color:var(--text-muted); font-size:10px; border-bottom:1px solid rgba(167,139,250,0.1); padding-bottom:4px;">Royalty &nbsp; Animal &nbsp; Place</div>';
+  words.forEach(w => {
+    const op = w.dim ? '0.35' : '1';
+    thtml += `<div style="color:${w.color}; font-weight:500; opacity:${op};">${w.word}</div>`;
+    thtml += `<div style="color:var(--text-secondary); opacity:${op};">${w.v.map(n=>n.toFixed(2)).join(' &nbsp;&nbsp; ')}</div>`;
+  });
+  thtml += `<div style="color:${result.color}; font-weight:700; border-top:1px solid rgba(167,139,250,0.1); padding-top:4px; margin-top:2px;">Result</div>`;
+  thtml += `<div style="color:${result.color}; font-weight:600; border-top:1px solid rgba(167,139,250,0.1); padding-top:4px; margin-top:2px;">${result.v.map(n=>n.toFixed(2)).join(' &nbsp;&nbsp; ')}</div>`;
+  thtml += '</div>';
+  tableEl.innerHTML = thtml;
+
+  // State
+  let angleX = -0.45, angleY = 0.7;
+  let zoom = 1.0;
+  let rotating = true;
+  let dragging = false, lastMX, lastMY;
+
+  // Controls
+  playBtn.addEventListener('click', () => {
+    rotating = !rotating;
+    pauseIcon.style.display = rotating ? 'block' : 'none';
+    playIcon.style.display = rotating ? 'none' : 'block';
+    btnLabel.textContent = rotating ? 'Pause' : 'Play';
+  });
+  zoomInBtn.addEventListener('click', () => { zoom = Math.min(2.5, zoom + 0.15); });
+  zoomOutBtn.addEventListener('click', () => { zoom = Math.max(0.4, zoom - 0.15); });
+
+  // Drag
+  canvas.addEventListener('mousedown', e => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; canvas.style.cursor = 'grabbing'; });
+  window.addEventListener('mouseup', () => { dragging = false; canvas.style.cursor = 'grab'; });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    angleY += (e.clientX - lastMX) * 0.005;
+    angleX += (e.clientY - lastMY) * 0.005;
+    lastMX = e.clientX; lastMY = e.clientY;
+  });
+  // Touch drag
+  canvas.addEventListener('touchstart', e => { dragging = true; lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY; }, {passive:true});
+  window.addEventListener('touchend', () => { dragging = false; });
+  window.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    angleY += (e.touches[0].clientX - lastMX) * 0.005;
+    angleX += (e.touches[0].clientY - lastMY) * 0.005;
+    lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY;
+  }, {passive:true});
+  // Scroll zoom
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(0.4, Math.min(2.5, zoom - e.deltaY * 0.001)); }, {passive:false});
+
+  // HiDPI
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * 2;
+  canvas.height = rect.height * 2;
+
+  function project(x, y, z) {
+    const cx0 = x - 0.75, cy0 = y - 0.55, cz0 = z - 0.72;
+    let x1 = cx0 * Math.cos(angleY) - cz0 * Math.sin(angleY);
+    let z1 = cx0 * Math.sin(angleY) + cz0 * Math.cos(angleY);
+    let y1 = cy0 * Math.cos(angleX) - z1 * Math.sin(angleX);
+    let z2 = cy0 * Math.sin(angleX) + z1 * Math.cos(angleX);
+    const scale = 620 * zoom;
+    const cx = canvas.width / 2, cy = canvas.height / 2;
+    return { px: cx + x1 * scale, py: cy - y1 * scale, depth: z2 };
+  }
+
+  function drawLine(p1, p2, color, width, dash) {
+    ctx.beginPath(); ctx.moveTo(p1.px, p1.py); ctx.lineTo(p2.px, p2.py);
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    if (dash) ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function drawArrow(p1, p2, color, width) {
+    const dx = p2.px - p1.px, dy = p2.py - p1.py, len = Math.sqrt(dx*dx+dy*dy);
+    if (len < 1) return;
+    const ux = dx/len, uy = dy/len;
+    ctx.beginPath(); ctx.moveTo(p1.px, p1.py); ctx.lineTo(p2.px, p2.py);
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+    const hl = 18 * zoom;
+    ctx.beginPath();
+    ctx.moveTo(p2.px, p2.py);
+    ctx.lineTo(p2.px - hl*ux + hl*0.4*uy, p2.py - hl*uy - hl*0.4*ux);
+    ctx.moveTo(p2.px, p2.py);
+    ctx.lineTo(p2.px - hl*ux - hl*0.4*uy, p2.py - hl*uy + hl*0.4*ux);
+    ctx.stroke();
+  }
+
+  function draw() {
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Axes
+    const axisLen = 0.45;
+    const origin = [0.15, 0.10, 0.15];
+    const axes = [
+      { dir:[axisLen,0,0], label:'X (royalty)', color:'rgba(167,139,250,0.25)' },
+      { dir:[0,axisLen,0], label:'Y (animal)',  color:'rgba(167,139,250,0.25)' },
+      { dir:[0,0,axisLen], label:'Z (place)',   color:'rgba(103,232,249,0.25)' },
+    ];
+    const o = project(origin[0], origin[1], origin[2]);
+    axes.forEach(a => {
+      const p = project(origin[0]+a.dir[0], origin[1]+a.dir[1], origin[2]+a.dir[2]);
+      ctx.beginPath(); ctx.moveTo(o.px, o.py); ctx.lineTo(p.px, p.py);
+      ctx.strokeStyle = a.color; ctx.lineWidth = 1.5; ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = a.color; ctx.font = 'bold 20px JetBrains Mono'; ctx.fillText(a.label, p.px+10, p.py-10);
+    });
+
+    // Project all
+    const allPts = [...words, result].map(pt => ({ ...pt, ...project(pt.v[0], pt.v[1], pt.v[2]) }));
+    const ptMap = {};
+    allPts.forEach(p => { ptMap[p.word] = p; });
+
+    const king = ptMap['King'], man = ptMap['Man'], woman = ptMap['Woman'], queen = ptMap['Queen'], res = ptMap['K−M+W'];
+
+    // Vector arrows
+    drawArrow(man, king, '#f472b6aa', 3);
+    drawArrow(woman, queen, '#f472b6aa', 3);
+    drawArrow(man, woman, '#67e8f9aa', 2.5);
+    drawArrow(king, queen, '#67e8f9aa', 2.5);
+    drawLine(king, res, '#fbbf24aa', 3, [10,6]);
+    drawLine(res, queen, '#34d399cc', 3, [5,5]);
+
+    // Dots
+    allPts.sort((a,b) => a.depth - b.depth).forEach(pt => {
+      const isPrimary = !pt.dim;
+      const isResult = pt.word === 'K−M+W';
+      const r = (isResult ? 14 : (isPrimary ? 13 : 7)) * Math.min(zoom, 1.3);
+      const alpha = isPrimary ? 1.0 : 0.2;
+
+      if (isPrimary || isResult) {
+        const grd = ctx.createRadialGradient(pt.px, pt.py, 0, pt.px, pt.py, r*3.5);
+        grd.addColorStop(0, pt.color+'44'); grd.addColorStop(1, 'transparent');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(pt.px, pt.py, r*3.5, 0, Math.PI*2); ctx.fill();
+      }
+
+      ctx.globalAlpha = alpha;
+      ctx.beginPath(); ctx.arc(pt.px, pt.py, r, 0, Math.PI*2);
+      ctx.fillStyle = pt.color; ctx.fill();
+
+      if (isResult) {
+        ctx.beginPath(); ctx.arc(pt.px, pt.py, r+4, 0, Math.PI*2);
+        ctx.strokeStyle = '#fbbf24aa'; ctx.lineWidth = 2.5; ctx.setLineDash([4,4]); ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      const fontSize = isPrimary ? 24 : (isResult ? 22 : 16);
+      ctx.font = `bold ${fontSize}px JetBrains Mono`;
+      ctx.fillStyle = pt.color;
+      ctx.fillText(pt.word, pt.px + r + 10, pt.py + 6);
+      ctx.globalAlpha = 1;
+    });
+
+    // Auto-rotate
+    if (rotating && !dragging) angleY += 0.004;
+
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+})();
+
+// ========== PCA 3D→2D EXPLAINER ==========
+(function(){
+  const c3d = document.getElementById('pca3dCanvas');
+  const c2d = document.getElementById('pca2dCanvas');
+  const pcaPlayBtn = document.getElementById('pcaPlayBtn');
+  const pcaPauseIcon = document.getElementById('pcaPauseIcon');
+  const pcaPlayIcon = document.getElementById('pcaPlayIcon');
+  const pcaBtnLabel = document.getElementById('pcaBtnLabel');
+  if(!c3d||!c2d) return;
+  const ctx3 = c3d.getContext('2d');
+  const ctx2 = c2d.getContext('2d');
+
+  let pcaRotating = true;
+  if(pcaPlayBtn) {
+    pcaPlayBtn.addEventListener('click', () => {
+      pcaRotating = !pcaRotating;
+      pcaPauseIcon.style.display = pcaRotating ? 'block' : 'none';
+      pcaPlayIcon.style.display = pcaRotating ? 'none' : 'block';
+      pcaBtnLabel.textContent = pcaRotating ? 'Pause' : 'Play';
+    });
+  }
+  const pcaZoomInBtn = document.getElementById('pcaZoomIn');
+  const pcaZoomOutBtn = document.getElementById('pcaZoomOut');
+  if(pcaZoomInBtn) pcaZoomInBtn.addEventListener('click', () => { pcaZoom = Math.min(2.5, pcaZoom + 0.15); });
+  if(pcaZoomOutBtn) pcaZoomOutBtn.addEventListener('click', () => { pcaZoom = Math.max(0.4, pcaZoom - 0.15); });
+
+  // Seeded random
+  let seed = 77;
+  function rng(){seed=(seed*16807)%2147483647;return(seed-1)/2147483646;}
+  function gauss(){return Math.sqrt(-2*Math.log(rng()))*Math.cos(2*Math.PI*rng());}
+
+  const colors = ['#a78bfa','#f472b6','#67e8f9'];
+  // 3 clusters in 3D
+  const centers = [[0.7,0.8,0.3],[-0.5,0.3,0.7],[0.1,-0.7,-0.5]];
+  const points = [];
+  centers.forEach((c,ci)=>{
+    for(let i=0;i<18;i++){
+      points.push({
+        x: c[0]+gauss()*0.22,
+        y: c[1]+gauss()*0.22,
+        z: c[2]+gauss()*0.22,
+        cluster: ci
+      });
+    }
+  });
+
+  // PCA: principal components (pre-computed directions for this data)
+  // PC1 ≈ direction of max spread, PC2 ≈ next orthogonal
+  const pc1 = [0.65, 0.7, 0.3]; // normalized-ish
+  const pc2 = [-0.3, 0.1, 0.95];
+  const pc3 = [0.7, -0.7, 0.14]; // discarded
+  function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+  function norm(v){const l=Math.sqrt(dot(v,v));return v.map(x=>x/l);}
+  const npc1=norm(pc1), npc2=norm(pc2);
+
+  // Project each point onto PC1, PC2
+  const projected2d = points.map(p => ({
+    u: dot([p.x,p.y,p.z], npc1),
+    v: dot([p.x,p.y,p.z], npc2),
+    cluster: p.cluster
+  }));
+
+  // 3D canvas setup
+  const r3 = c3d.getBoundingClientRect();
+  c3d.width = r3.width*2; c3d.height = r3.height*2;
+  const r2 = c2d.getBoundingClientRect();
+  c2d.width = r2.width*2; c2d.height = r2.height*2;
+
+  // 3D rotation & zoom state
+  let angleY3 = 0, angleX3 = -0.35, pcaZoom = 1.0;
+  let pcaDragging = false, pcaLastMX, pcaLastMY;
+
+  // Drag
+  c3d.style.cursor = 'grab';
+  c3d.addEventListener('mousedown', e => { pcaDragging = true; pcaLastMX = e.clientX; pcaLastMY = e.clientY; c3d.style.cursor = 'grabbing'; });
+  window.addEventListener('mouseup', () => { if(pcaDragging){ pcaDragging = false; c3d.style.cursor = 'grab'; } });
+  window.addEventListener('mousemove', e => {
+    if (!pcaDragging) return;
+    angleY3 += (e.clientX - pcaLastMX) * 0.005;
+    angleX3 += (e.clientY - pcaLastMY) * 0.005;
+    pcaLastMX = e.clientX; pcaLastMY = e.clientY;
+  });
+  // Touch
+  c3d.addEventListener('touchstart', e => { pcaDragging = true; pcaLastMX = e.touches[0].clientX; pcaLastMY = e.touches[0].clientY; }, {passive:true});
+  window.addEventListener('touchend', () => { pcaDragging = false; });
+  window.addEventListener('touchmove', e => {
+    if (!pcaDragging) return;
+    angleY3 += (e.touches[0].clientX - pcaLastMX) * 0.005;
+    angleX3 += (e.touches[0].clientY - pcaLastMY) * 0.005;
+    pcaLastMX = e.touches[0].clientX; pcaLastMY = e.touches[0].clientY;
+  }, {passive:true});
+  // Scroll zoom
+  c3d.addEventListener('wheel', e => { e.preventDefault(); pcaZoom = Math.max(0.4, Math.min(2.5, pcaZoom - e.deltaY * 0.001)); }, {passive:false});
+
+  function project3d(x,y,z){
+    let x1=x*Math.cos(angleY3)-z*Math.sin(angleY3);
+    let z1=x*Math.sin(angleY3)+z*Math.cos(angleY3);
+    let y1=y*Math.cos(angleX3)-z1*Math.sin(angleX3);
+    let z2=y*Math.sin(angleX3)+z1*Math.cos(angleX3);
+    const scale=180*pcaZoom;
+    return {px:c3d.width/2+x1*scale, py:c3d.height/2-y1*scale, depth:z2};
+  }
+
+  function drawProjectionPlane(){
+    // Draw the PC1-PC2 plane as a semi-transparent quad
+    const corners = [];
+    for(let s1 of [-1.2,1.2]) for(let s2 of [-1.2,1.2]){
+      const px = npc1[0]*s1+npc2[0]*s2;
+      const py = npc1[1]*s1+npc2[1]*s2;
+      const pz = npc1[2]*s1+npc2[2]*s2;
+      corners.push(project3d(px,py,pz));
+    }
+    // Reorder for proper quad
+    const ordered = [corners[0],corners[1],corners[3],corners[2]];
+    ctx3.beginPath();
+    ctx3.moveTo(ordered[0].px, ordered[0].py);
+    ordered.forEach(c=>ctx3.lineTo(c.px,c.py));
+    ctx3.closePath();
+    ctx3.fillStyle = 'rgba(139,92,246,0.06)';
+    ctx3.fill();
+    ctx3.strokeStyle = 'rgba(139,92,246,0.15)';
+    ctx3.lineWidth = 1;
+    ctx3.stroke();
+  }
+
+  function drawPCAxes(){
+    // PC1 line
+    const p1a = project3d(npc1[0]*1.3, npc1[1]*1.3, npc1[2]*1.3);
+    const p1b = project3d(-npc1[0]*1.3, -npc1[1]*1.3, -npc1[2]*1.3);
+    ctx3.beginPath(); ctx3.moveTo(p1b.px,p1b.py); ctx3.lineTo(p1a.px,p1a.py);
+    ctx3.strokeStyle='#8b5cf6'; ctx3.lineWidth=2.5; ctx3.stroke();
+    ctx3.fillStyle='#8b5cf6'; ctx3.font='bold 20px JetBrains Mono';
+    ctx3.fillText('PC1',p1a.px+8,p1a.py-8);
+
+    // PC2 line
+    const p2a = project3d(npc2[0]*1.3, npc2[1]*1.3, npc2[2]*1.3);
+    const p2b = project3d(-npc2[0]*1.3, -npc2[1]*1.3, -npc2[2]*1.3);
+    ctx3.beginPath(); ctx3.moveTo(p2b.px,p2b.py); ctx3.lineTo(p2a.px,p2a.py);
+    ctx3.strokeStyle='#a78bfa'; ctx3.lineWidth=2.5; ctx3.stroke();
+    ctx3.fillStyle='#a78bfa'; ctx3.font='bold 20px JetBrains Mono';
+    ctx3.fillText('PC2',p2a.px+8,p2a.py-8);
+
+    // PC3 line (discarded, dimmed)
+    const npc3 = norm(pc3);
+    const p3a = project3d(npc3[0]*0.9, npc3[1]*0.9, npc3[2]*0.9);
+    const p3b = project3d(-npc3[0]*0.9, -npc3[1]*0.9, -npc3[2]*0.9);
+    ctx3.beginPath(); ctx3.moveTo(p3b.px,p3b.py); ctx3.lineTo(p3a.px,p3a.py);
+    ctx3.strokeStyle='rgba(255,255,255,0.1)'; ctx3.lineWidth=1.5; ctx3.setLineDash([6,6]); ctx3.stroke(); ctx3.setLineDash([]);
+    ctx3.fillStyle='rgba(255,255,255,0.15)'; ctx3.font='16px JetBrains Mono';
+    ctx3.fillText('PC3 ✕',p3a.px+8,p3a.py-6);
+  }
+
+  function draw3d(){
+    const w=c3d.width, h=c3d.height;
+    ctx3.clearRect(0,0,w,h);
+
+    // Coordinate axes (very subtle)
+    const axes=[{d:[1,0,0],l:'X'},{d:[0,1,0],l:'Y'},{d:[0,0,1],l:'Z'}];
+    const o=project3d(0,0,0);
+    axes.forEach(a=>{
+      const p=project3d(a.d[0]*1.4,a.d[1]*1.4,a.d[2]*1.4);
+      ctx3.beginPath();ctx3.moveTo(o.px,o.py);ctx3.lineTo(p.px,p.py);
+      ctx3.strokeStyle='rgba(255,255,255,0.07)';ctx3.lineWidth=1;ctx3.setLineDash([4,4]);ctx3.stroke();ctx3.setLineDash([]);
+    });
+
+    drawProjectionPlane();
+    drawPCAxes();
+
+    // Draw projection lines (from point to its projection on PC plane)
+    points.forEach(p => {
+      const u = dot([p.x,p.y,p.z], npc1);
+      const v = dot([p.x,p.y,p.z], npc2);
+      const projX = npc1[0]*u + npc2[0]*v;
+      const projY = npc1[1]*u + npc2[1]*v;
+      const projZ = npc1[2]*u + npc2[2]*v;
+      const from = project3d(p.x, p.y, p.z);
+      const to = project3d(projX, projY, projZ);
+      ctx3.beginPath(); ctx3.moveTo(from.px,from.py); ctx3.lineTo(to.px,to.py);
+      ctx3.strokeStyle = colors[p.cluster]+'30';
+      ctx3.lineWidth = 1; ctx3.setLineDash([3,3]); ctx3.stroke(); ctx3.setLineDash([]);
+    });
+
+    // Draw points sorted by depth
+    const pts = points.map(p => ({...p, ...project3d(p.x,p.y,p.z)})).sort((a,b)=>a.depth-b.depth);
+    pts.forEach(p => {
+      const r = 8;
+      const grd = ctx3.createRadialGradient(p.px,p.py,0,p.px,p.py,r*3);
+      grd.addColorStop(0, colors[p.cluster]+'33'); grd.addColorStop(1,'transparent');
+      ctx3.fillStyle=grd; ctx3.beginPath(); ctx3.arc(p.px,p.py,r*3,0,Math.PI*2); ctx3.fill();
+
+      ctx3.beginPath(); ctx3.arc(p.px,p.py,r,0,Math.PI*2);
+      ctx3.fillStyle=colors[p.cluster]+'cc'; ctx3.fill();
+    });
+
+    if(pcaRotating && !pcaDragging) angleY3 += 0.004;
+  }
+
+  // 2D scatter (static)
+  function draw2d(){
+    const w=c2d.width, h=c2d.height;
+    ctx2.clearRect(0,0,w,h);
+    const pad=60;
+
+    // Find range
+    let minU=Infinity,maxU=-Infinity,minV=Infinity,maxV=-Infinity;
+    projected2d.forEach(p=>{if(p.u<minU)minU=p.u;if(p.u>maxU)maxU=p.u;if(p.v<minV)minV=p.v;if(p.v>maxV)maxV=p.v;});
+    const rU=maxU-minU||1, rV=maxV-minV||1;
+
+    // Grid
+    ctx2.strokeStyle='rgba(167,139,250,0.06)'; ctx2.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const gx=pad+i*(w-2*pad)/4, gy=pad+i*(h-2*pad)/4;
+      ctx2.beginPath();ctx2.moveTo(gx,pad);ctx2.lineTo(gx,h-pad);ctx2.stroke();
+      ctx2.beginPath();ctx2.moveTo(pad,gy);ctx2.lineTo(w-pad,gy);ctx2.stroke();
+    }
+
+    // Axis labels
+    ctx2.fillStyle='#8b5cf6'; ctx2.font='bold 20px JetBrains Mono';
+    ctx2.fillText('PC1 →', w-pad-80, h-pad+30);
+    ctx2.save(); ctx2.translate(pad-30, pad+60); ctx2.rotate(-Math.PI/2);
+    ctx2.fillStyle='#a78bfa'; ctx2.fillText('PC2 →', 0, 0);
+    ctx2.restore();
+
+    // Points
+    projected2d.forEach(p => {
+      const cx = pad + ((p.u-minU)/rU) * (w-2*pad);
+      const cy = pad + ((p.v-minV)/rV) * (h-2*pad);
+      const r = 9;
+
+      const grd = ctx2.createRadialGradient(cx,cy,0,cx,cy,r*3);
+      grd.addColorStop(0, colors[p.cluster]+'44'); grd.addColorStop(1,'transparent');
+      ctx2.fillStyle=grd; ctx2.beginPath(); ctx2.arc(cx,cy,r*3,0,Math.PI*2); ctx2.fill();
+
+      ctx2.beginPath(); ctx2.arc(cx,cy,r,0,Math.PI*2);
+      ctx2.fillStyle=colors[p.cluster]+'cc'; ctx2.fill();
+    });
+  }
+
+  draw2d();
+
+  function animate(){
+    draw3d();
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ========== t-SNE EXPLAINER ==========
+(function(){
+  const c3d = document.getElementById('tsneBeforeCanvas');
+  const cAfter = document.getElementById('tsneAfterCanvas');
+  const replayBtn = document.getElementById('tsneReplayBtn');
+  const playBtn3d = document.getElementById('tsne3dPlayBtn');
+  const pauseIcon3d = document.getElementById('tsne3dPauseIcon');
+  const playIcon3d = document.getElementById('tsne3dPlayIcon');
+  const btnLabel3d = document.getElementById('tsne3dBtnLabel');
+  const zoomInBtn = document.getElementById('tsne3dZoomIn');
+  const zoomOutBtn = document.getElementById('tsne3dZoomOut');
+  if(!c3d||!cAfter) return;
+  const ctx3 = c3d.getContext('2d');
+  const ctxA = cAfter.getContext('2d');
+
+  const colors = ['#a78bfa','#f472b6','#67e8f9'];
+  let seed = 99;
+  function rng(){seed=(seed*16807)%2147483647;return(seed-1)/2147483646;}
+  function gauss(){return Math.sqrt(-2*Math.log(rng()))*Math.cos(2*Math.PI*rng());}
+
+  const centers3D = [[0.2,0.3,0.1],[-0.1,-0.15,0.25],[0.05,0.1,-0.2]];
+  const points3D = [];
+  seed = 99;
+  centers3D.forEach((c,ci)=>{for(let i=0;i<20;i++) points3D.push({x:c[0]+gauss()*0.25,y:c[1]+gauss()*0.25,z:c[2]+gauss()*0.25,cluster:ci});});
+
+  const centersAfter = [[-0.65,0.55],[0.6,0.55],[0.0,-0.7]];
+  const pointsAfter = [], pointsRandom = [];
+  seed = 55;
+  centersAfter.forEach((c,ci)=>{for(let i=0;i<20;i++) pointsAfter.push({x:c[0]+gauss()*0.12,y:c[1]+gauss()*0.12,cluster:ci});});
+  seed = 33;
+  for(let i=0;i<60;i++) pointsRandom.push({x:(rng()-0.5)*1.6,y:(rng()-0.5)*1.6});
+
+  const r3=c3d.getBoundingClientRect(); c3d.width=r3.width*2; c3d.height=r3.height*2;
+  const rA=cAfter.getBoundingClientRect(); cAfter.width=rA.width*2; cAfter.height=rA.height*2;
+
+  let tsneAngleY=0.5,tsneAngleX=-0.35,tsneZoom=1.0,tsneRotating=true,tsneDragging=false,tsneLastMX,tsneLastMY;
+
+  if(playBtn3d) playBtn3d.addEventListener('click',()=>{
+    tsneRotating=!tsneRotating;
+    pauseIcon3d.style.display=tsneRotating?'block':'none';
+    playIcon3d.style.display=tsneRotating?'none':'block';
+    btnLabel3d.textContent=tsneRotating?'Pause':'Play';
+  });
+  if(zoomInBtn) zoomInBtn.addEventListener('click',()=>{tsneZoom=Math.min(2.5,tsneZoom+0.15);});
+  if(zoomOutBtn) zoomOutBtn.addEventListener('click',()=>{tsneZoom=Math.max(0.4,tsneZoom-0.15);});
+
+  c3d.addEventListener('mousedown',e=>{tsneDragging=true;tsneLastMX=e.clientX;tsneLastMY=e.clientY;c3d.style.cursor='grabbing';});
+  window.addEventListener('mouseup',()=>{if(tsneDragging){tsneDragging=false;c3d.style.cursor='grab';}});
+  window.addEventListener('mousemove',e=>{if(!tsneDragging)return;tsneAngleY+=(e.clientX-tsneLastMX)*0.005;tsneAngleX+=(e.clientY-tsneLastMY)*0.005;tsneLastMX=e.clientX;tsneLastMY=e.clientY;});
+  c3d.addEventListener('touchstart',e=>{tsneDragging=true;tsneLastMX=e.touches[0].clientX;tsneLastMY=e.touches[0].clientY;},{passive:true});
+  window.addEventListener('touchend',()=>{tsneDragging=false;});
+  window.addEventListener('touchmove',e=>{if(!tsneDragging)return;tsneAngleY+=(e.touches[0].clientX-tsneLastMX)*0.005;tsneAngleX+=(e.touches[0].clientY-tsneLastMY)*0.005;tsneLastMX=e.touches[0].clientX;tsneLastMY=e.touches[0].clientY;},{passive:true});
+  c3d.addEventListener('wheel',e=>{e.preventDefault();tsneZoom=Math.max(0.4,Math.min(2.5,tsneZoom-e.deltaY*0.001));},{passive:false});
+
+  function proj3d(x,y,z){
+    let x1=x*Math.cos(tsneAngleY)-z*Math.sin(tsneAngleY);
+    let z1=x*Math.sin(tsneAngleY)+z*Math.cos(tsneAngleY);
+    let y1=y*Math.cos(tsneAngleX)-z1*Math.sin(tsneAngleX);
+    let z2=y*Math.sin(tsneAngleX)+z1*Math.cos(tsneAngleX);
+    const scale=200*tsneZoom;
+    return {px:c3d.width/2+x1*scale,py:c3d.height/2-y1*scale,depth:z2};
+  }
+
+  function draw3D(){
+    const w=c3d.width,h=c3d.height;
+    ctx3.clearRect(0,0,w,h);
+    const axes=[{d:[1,0,0],l:'X'},{d:[0,1,0],l:'Y'},{d:[0,0,1],l:'Z'}];
+    const o=proj3d(0,0,0);
+    axes.forEach(a=>{
+      const p=proj3d(a.d[0]*0.8,a.d[1]*0.8,a.d[2]*0.8);
+      ctx3.beginPath();ctx3.moveTo(o.px,o.py);ctx3.lineTo(p.px,p.py);
+      ctx3.strokeStyle='rgba(255,255,255,0.07)';ctx3.lineWidth=1;ctx3.setLineDash([4,4]);ctx3.stroke();ctx3.setLineDash([]);
+    });
+    const projected=points3D.map(p=>({...p,...proj3d(p.x,p.y,p.z)}));
+    projected.forEach((p,i)=>{
+      let nearest=[];
+      projected.forEach((q,j)=>{if(i===j)return;const dx=p.x-q.x,dy=p.y-q.y,dz=p.z-q.z;nearest.push({j,dist:dx*dx+dy*dy+dz*dz,same:p.cluster===q.cluster});});
+      nearest.sort((a,b)=>a.dist-b.dist);
+      nearest.slice(0,3).forEach(n=>{
+        const q=projected[n.j];
+        ctx3.beginPath();ctx3.moveTo(p.px,p.py);ctx3.lineTo(q.px,q.py);
+        ctx3.strokeStyle=n.same?colors[p.cluster]+'18':'rgba(255,255,255,0.03)';
+        ctx3.lineWidth=1;ctx3.stroke();
+      });
+    });
+    projected.sort((a,b)=>a.depth-b.depth).forEach(p=>{
+      const r=8*Math.min(tsneZoom,1.3);
+      const grd=ctx3.createRadialGradient(p.px,p.py,0,p.px,p.py,r*3);
+      grd.addColorStop(0,colors[p.cluster]+'33');grd.addColorStop(1,'transparent');
+      ctx3.fillStyle=grd;ctx3.beginPath();ctx3.arc(p.px,p.py,r*3,0,Math.PI*2);ctx3.fill();
+      ctx3.beginPath();ctx3.arc(p.px,p.py,r,0,Math.PI*2);
+      ctx3.fillStyle=colors[p.cluster]+'cc';ctx3.fill();
+    });
+    if(tsneRotating&&!tsneDragging) tsneAngleY+=0.004;
+    requestAnimationFrame(draw3D);
+  }
+  draw3D();
+
+  let animProgress=0,animFrame;
+  function drawAnimFrame(){
+    const w=cAfter.width,h=cAfter.height;ctxA.clearRect(0,0,w,h);const pad=50;
+    ctxA.strokeStyle='rgba(167,139,250,0.05)';ctxA.lineWidth=1;
+    for(let i=0;i<=4;i++){const gx=pad+i*(w-2*pad)/4,gy=pad+i*(h-2*pad)/4;ctxA.beginPath();ctxA.moveTo(gx,pad);ctxA.lineTo(gx,h-pad);ctxA.stroke();ctxA.beginPath();ctxA.moveTo(pad,gy);ctxA.lineTo(w-pad,gy);ctxA.stroke();}
+    const t=Math.min(1,animProgress),ease=t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    const cur=pointsAfter.map((p,i)=>({x:pointsRandom[i].x+(p.x-pointsRandom[i].x)*ease,y:pointsRandom[i].y+(p.y-pointsRandom[i].y)*ease,cluster:p.cluster}));
+    let mnX=Infinity,mxX=-Infinity,mnY=Infinity,mxY=-Infinity;
+    cur.forEach(p=>{if(p.x<mnX)mnX=p.x;if(p.x>mxX)mxX=p.x;if(p.y<mnY)mnY=p.y;if(p.y>mxY)mxY=p.y;});
+    const rX2=mxX-mnX||1,rY2=mxY-mnY||1;
+    if(t>0.1&&t<0.85){const la=Math.sin(t*Math.PI)*0.15;cur.forEach((p,i)=>{let nn=[];cur.forEach((q,j)=>{if(i===j||p.cluster!==q.cluster)return;const dx=p.x-q.x,dy=p.y-q.y;nn.push({j,dist:dx*dx+dy*dy});});nn.sort((a,b)=>a.dist-b.dist);nn.slice(0,2).forEach(n=>{const q=cur[n.j];const cx1=pad+((p.x-mnX)/rX2)*(w-2*pad),cy1=pad+((p.y-mnY)/rY2)*(h-2*pad);const cx2=pad+((q.x-mnX)/rX2)*(w-2*pad),cy2=pad+((q.y-mnY)/rY2)*(h-2*pad);ctxA.beginPath();ctxA.moveTo(cx1,cy1);ctxA.lineTo(cx2,cy2);ctxA.strokeStyle=colors[p.cluster]+Math.round(la*255).toString(16).padStart(2,'0');ctxA.lineWidth=1;ctxA.stroke();});});}
+    cur.forEach(p=>{const cx=pad+((p.x-mnX)/rX2)*(w-2*pad),cy=pad+((p.y-mnY)/rY2)*(h-2*pad),r=9;const grd=ctxA.createRadialGradient(cx,cy,0,cx,cy,r*3);grd.addColorStop(0,colors[p.cluster]+'33');grd.addColorStop(1,'transparent');ctxA.fillStyle=grd;ctxA.beginPath();ctxA.arc(cx,cy,r*3,0,Math.PI*2);ctxA.fill();ctxA.beginPath();ctxA.arc(cx,cy,r,0,Math.PI*2);ctxA.fillStyle=colors[p.cluster]+'cc';ctxA.fill();});
+    ctxA.fillStyle='rgba(167,139,250,0.4)';ctxA.font='bold 20px JetBrains Mono';ctxA.fillText('iter: '+Math.round(t*1000),w-180,h-pad+30);
+    if(animProgress<1){animProgress+=0.005;animFrame=requestAnimationFrame(drawAnimFrame);}
+  }
+  function startAnim(){animProgress=0;if(animFrame)cancelAnimationFrame(animFrame);drawAnimFrame();}
+  if(replayBtn) replayBtn.addEventListener('click',startAnim);
+  startAnim();
+})();
+
+// ========== REDUCTION VISUALIZATION ==========
+(function(){
+  const pcaCv = document.getElementById('pcaCanvas');
+  const tsneCv = document.getElementById('tsneCanvas');
+  const umapCv = document.getElementById('umapCanvas');
+  if(!pcaCv||!tsneCv||!umapCv) return;
+
+  const colors = ['#a78bfa','#f472b6','#67e8f9','#fbbf24'];
+  const nPerCluster = 15;
+
+  // Seeded random
+  let seed = 42;
+  function rng() { seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
+  function gauss() { return Math.sqrt(-2*Math.log(rng()))*Math.cos(2*Math.PI*rng()); }
+
+  // Generate 4 clusters in 10D
+  const centers10D = [
+    [2,3,1,0,-1,2,0,1,-2,1],
+    [-2,-1,3,2,1,-1,2,0,1,-2],
+    [1,-3,-1,2,3,0,-2,1,0,2],
+    [-1,2,-2,-3,0,1,1,-1,3,0],
+  ];
+
+  const points = [];
+  centers10D.forEach((center, ci) => {
+    for(let i=0; i<nPerCluster; i++) {
+      const p = center.map(c => c + gauss()*0.7);
+      points.push({ hd: p, cluster: ci });
+    }
+  });
+
+  // Simple PCA (project onto first 2 principal-ish axes via covariance approx)
+  function pcaProject(pts) {
+    // Just use dims 0 and 1 after centering — good enough for illustration
+    const mean = new Array(10).fill(0);
+    pts.forEach(p => p.hd.forEach((v,i) => mean[i]+=v));
+    mean.forEach((_,i) => mean[i]/=pts.length);
+    return pts.map(p => ({
+      x: (p.hd[0]-mean[0])*0.8 + (p.hd[2]-mean[2])*0.5 + (p.hd[4]-mean[4])*0.3,
+      y: (p.hd[1]-mean[1])*0.8 + (p.hd[3]-mean[3])*0.5 + (p.hd[5]-mean[5])*0.3,
+      cluster: p.cluster
+    }));
+  }
+
+  // Simulated t-SNE: tight clusters, arbitrary inter-cluster distance
+  function tsneProject(pts) {
+    const clusterCenters = [[0.7,0.7],[-0.7,0.7],[-0.7,-0.7],[0.7,-0.7]];
+    return pts.map(p => ({
+      x: clusterCenters[p.cluster][0] + gauss()*0.12,
+      y: clusterCenters[p.cluster][1] + gauss()*0.12,
+      cluster: p.cluster
+    }));
+  }
+
+  // Simulated UMAP: separated clusters with meaningful spacing
+  function umapProject(pts) {
+    const clusterCenters = [[-0.6,0.5],[0.6,0.5],[-0.5,-0.6],[0.5,-0.5]];
+    return pts.map(p => ({
+      x: clusterCenters[p.cluster][0] + gauss()*0.15,
+      y: clusterCenters[p.cluster][1] + gauss()*0.15,
+      cluster: p.cluster
+    }));
+  }
+
+  function drawScatter(canvas, projected, accentColor, animate) {
+    const ctx = canvas.getContext('2d');
+    const dpr = 2;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const w = canvas.width, h = canvas.height;
+    const pad = 40 * dpr;
+
+    // Normalize to canvas
+    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+    projected.forEach(p=>{if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;});
+    const rangeX=maxX-minX||1, rangeY=maxY-minY||1;
+
+    let progress = 0;
+    const startPositions = projected.map(() => ({ x: w/2, y: h/2 }));
+    const endPositions = projected.map(p => ({
+      x: pad + ((p.x - minX) / rangeX) * (w - 2*pad),
+      y: pad + ((p.y - minY) / rangeY) * (h - 2*pad)
+    }));
+
+    function frame() {
+      ctx.clearRect(0,0,w,h);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(167,139,250,0.06)';
+      ctx.lineWidth = 1;
+      for(let i=0; i<=4; i++) {
+        const gx = pad + i*(w-2*pad)/4;
+        const gy = pad + i*(h-2*pad)/4;
+        ctx.beginPath(); ctx.moveTo(gx,pad); ctx.lineTo(gx,h-pad); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad,gy); ctx.lineTo(w-pad,gy); ctx.stroke();
+      }
+
+      const t = Math.min(1, progress);
+      const ease = t < 0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+
+      projected.forEach((p, i) => {
+        const cx = startPositions[i].x + (endPositions[i].x - startPositions[i].x) * ease;
+        const cy = startPositions[i].y + (endPositions[i].y - startPositions[i].y) * ease;
+        const r = 7 * dpr;
+        const color = colors[p.cluster];
+
+        // Glow
+        const grd = ctx.createRadialGradient(cx,cy,0,cx,cy,r*3);
+        grd.addColorStop(0, color+'44'); grd.addColorStop(1, 'transparent');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(cx,cy,r*3,0,Math.PI*2); ctx.fill();
+
+        // Dot
+        ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+        ctx.fillStyle = color + 'cc'; ctx.fill();
+      });
+
+      if(progress < 1) { progress += 0.015; requestAnimationFrame(frame); }
+    }
+
+    // Start animation when visible
+    const obs = new IntersectionObserver(entries => {
+      if(entries[0].isIntersecting) { progress = 0; frame(); obs.disconnect(); }
+    }, { threshold: 0.3 });
+    obs.observe(canvas);
+  }
+
+  const pcaData = pcaProject(points);
+  const tsneData = tsneProject(points);
+  const umapData = umapProject(points);
+
+  drawScatter(pcaCv, pcaData, '#a78bfa', true);
+  drawScatter(tsneCv, tsneData, '#f472b6', true);
+  drawScatter(umapCv, umapData, '#67e8f9', true);
+})();
+
+</script>
+</body>
+</html>
